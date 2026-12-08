@@ -46,7 +46,6 @@
 
 - [guided-concept-learning/](./guided-concept-learning/SKILL.md)：教一个概念怎么讲清楚、怎么按版本迭代，本页这份笔记就是它的示例。
 - [guided-course-outline/](./guided-course-outline/SKILL.md)：给一个主题排出学习顺序，只给章名与节名，再交给前一个 skill 逐节展开。
-- [layered-use-learning/](./layered-use-learning/SKILL.md)：按工作抽象层、知识持久度三阶与 Use Mode 真实微任务驱动学习，附 3 分钟冷启动协议。
 - [rigorous-anki-card-authoring/](./rigorous-anki-card-authoring/SKILL.md)：把学过的内容做成逐张审计、经批准后才出包的 Anki 卡组。
 - [socratic-tutor/](./socratic-tutor/SKILL.md)：带抽象层锁定与遇阻熔断规则的苏格拉底追问式教学（基于 Jane Street 开源版修改，上游 MIT 许可见 [LICENSE.upstream](./socratic-tutor/LICENSE.upstream)）。
 - `scripts/`：确定性门禁与工具——[lint_cards.py](./scripts/lint_cards.py)（Anki 卡片格式与最小信息检查）、[link_skills.py](./scripts/link_skills.py)（软链到本机 Agent 目录，保持唯一真源）、[check_repo.py](./scripts/check_repo.py)（仓库体检与单测）。
