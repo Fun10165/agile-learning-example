@@ -78,6 +78,58 @@
 }
 ```
 
+### 4. 原型期术语校准卡（`qa` 易混辨析 P0 + `mindmap` 术语集群串联 P1）
+
+适用场景：原型搭建阶段集中校准出来的「日常直觉说法 ↔ 领域标准术语」与易混概念边界；语言与标准术语天然适合 Anki 间隔重复。
+
+```json
+{
+  "id": "NET-P0-TERM-01",
+  "type": "qa",
+  "question": "[物理层·位同步] 接收端借信号边沿实现自同步，改的是晶振物理频率吗？",
+  "options": "",
+  "answer": "不改晶振频率，靠跳变沿重新对齐本地采样相位（常用 PLL 或高频过采样）。",
+  "notes": "原型讨论中容易说成「改变/重置接收时钟」，易误以为在调晶振频率；规范术语是位同步（时钟恢复），允许偏移而不判错的范围称定时容限（±0.5 码元周期）。",
+  "extra": {
+    "priority": "p0",
+    "tier": "block",
+    "role": "terminology",
+    "variants": [
+      "[物理层·位同步] 单线无独立时钟线时，接收端具体校准的是什么量？"
+    ]
+  },
+  "tags": ["networking", "physical-layer", "terminology"]
+}
+```
+
+```json
+{
+  "id": "NET-P1-TERM-01",
+  "type": "mindmap",
+  "question": "[物理层自同步] 串起原型校准后的 4 个核心标准术语",
+  "options": "",
+  "answer": "",
+  "notes": "把「连续 k 个平」「翻转」「连续 k 个平插翻转再删」「一个周期 n 槽发 n-1 位」一次性固化成教材与 408 标准术语。",
+  "extra": {
+    "priority": "p1",
+    "tier": "fuzzy",
+    "role": "terminology",
+    "mindmap": [
+      {
+        "text": "单线自同步核心术语",
+        "children": [
+          {"text": "连续相同电平长度：{{c1::游程长度（Run Length）}}"},
+          {"text": "高低电平切换边界：{{c2::电平跳变（跳变沿）}}"},
+          {"text": "满 k 个连平插反相并删去：{{c3::比特填充与去填充}}"},
+          {"text": "固定 m 位映到 n 码元：{{c4::块编码（mB/nB）}}"}
+        ]
+      }
+    ]
+  },
+  "tags": ["networking", "physical-layer", "terminology"]
+}
+```
+
 ---
 
 ## 二、常见反模式（校验会直接报错或严重损害复习体验）

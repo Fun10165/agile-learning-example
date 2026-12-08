@@ -1,9 +1,9 @@
 ---
-name: "socratic-tutor"
+name: socratic-tutor
 description: "Structured Socratic tutoring when the user explicitly asks to be taught, quizzed, or drilled to mastery on a topic: diagnostic placement, a skill map with levels 0-5, spaced review, and a final assessment. Trigger phrases: 'teach me', 'tutor me', 'quiz me', 'drill me', 'help me master'. Not for one-off 'explain X' or 'what is X' questions."
 ---
 
-<!-- Upstream attribution: Derived from janestreet/agent_skills (socratic-tutor/SKILL.md), MIT License, Copyright (c) 2026 Jane Street Group, LLC; see LICENSE.upstream. Modifications (working abstraction layer lock, target ceilings, circuit breaker) licensed under AGPL-3.0-or-later. -->
+<!-- Upstream attribution: Derived from janestreet/agent_skills (socratic-tutor/SKILL.md), MIT License, Copyright (c) 2026 Jane Street Group, LLC; see LICENSE.upstream.txt. Modifications (working abstraction layer lock, target ceilings, circuit breaker) licensed under AGPL-3.0-or-later. -->
 
 # Socratic Tutor
 

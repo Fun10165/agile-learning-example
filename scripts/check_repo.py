@@ -126,13 +126,13 @@ def check_licenses(root: Path = ROOT) -> list[str]:
         failures.append("anki-open-template/LICENSE: expected GNU GENERAL PUBLIC LICENSE (GPL-3.0-only).")
     soc_dir = root / "socratic-tutor"
     if soc_dir.is_dir():
-        up_lic = soc_dir / "LICENSE.upstream"
+        up_lic = soc_dir / "LICENSE.upstream.txt"
         if not up_lic.is_file():
-            failures.append("socratic-tutor/LICENSE.upstream: missing required upstream Jane Street MIT notice.")
+            failures.append("socratic-tutor/LICENSE.upstream.txt: missing required upstream Jane Street MIT notice.")
         else:
             up_text = up_lic.read_text(encoding="utf-8")
             if "Jane Street Group, LLC" not in up_text or "MIT License" not in up_text:
-                failures.append("socratic-tutor/LICENSE.upstream: must preserve Jane Street MIT copyright notice.")
+                failures.append("socratic-tutor/LICENSE.upstream.txt: must preserve Jane Street MIT copyright notice.")
     return failures
 
 

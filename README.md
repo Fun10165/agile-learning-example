@@ -47,7 +47,7 @@
 - [guided-concept-learning/](./guided-concept-learning/SKILL.md)：教一个概念怎么讲清楚、怎么按版本迭代（含 [quality-examples.md](./guided-concept-learning/references/quality-examples.md) 严格度样例与 [dialogue-examples.md](./guided-concept-learning/references/dialogue-examples.md) 完整多轮对话范例及反模式对照），本页这份笔记就是它的起点示例。
 - [guided-course-outline/](./guided-course-outline/SKILL.md)：给一个主题排出学习顺序，只给章名与节名，再交给前一个 skill 逐节展开。
 - [rigorous-anki-card-authoring/](./rigorous-anki-card-authoring/SKILL.md)：把学过的内容做成逐张审计、经批准后才出包的 Anki 卡组（含 [card-examples.md](./rigorous-anki-card-authoring/references/card-examples.md) 正反例）。
-- [socratic-tutor/](./socratic-tutor/SKILL.md)：带抽象层锁定与遇阻熔断规则的苏格拉底追问式教学（基于 Jane Street 开源版修改，上游 MIT 许可见 [LICENSE.upstream](./socratic-tutor/LICENSE.upstream)）。
+- [socratic-tutor/](./socratic-tutor/SKILL.md)：带抽象层锁定与遇阻熔断规则的苏格拉底追问式教学（基于 Jane Street 开源版修改，上游 MIT 许可见 [LICENSE.upstream.txt](./socratic-tutor/LICENSE.upstream.txt)）。
 - `scripts/`：确定性门禁与工具——[lint_cards.py](./scripts/lint_cards.py)（Anki 卡片格式与最小信息检查）、[link_skills.py](./scripts/link_skills.py)（软链到本机 Agent 目录，保持唯一真源）、[check_repo.py](./scripts/check_repo.py)（仓库体检与单测）。
 - [RULES.md](./RULES.md)、[AGENTS.md](./AGENTS.md)：作者的 agent 使用偏好，可选择性试用。
 - [anki-open-template/](./anki-open-template/README.md)：面向中文卡片的多题型 Anki 模板与 APKG 打包程序（可选 submodule，仅制卡时需要 `git submodule update --init`）。
@@ -84,7 +84,7 @@ python3 scripts/link_skills.py --skill guided-concept-learning --target ~/.claud
 
 - 本仓库采用 [AGPL-3.0-or-later](./LICENSE) 开源协议。
 - 子模块 `anki-open-template/` 保留其上游 [GPL-3.0-only](./anki-open-template/LICENSE) 协议。
-- `socratic-tutor/` 衍生自 [janestreet/agent_skills](https://github.com/janestreet/agent_skills)（MIT License，Copyright (c) 2026 Jane Street Group, LLC），完整上游版权与许可声明保留在 [socratic-tutor/LICENSE.upstream](./socratic-tutor/LICENSE.upstream)；本仓库内的增量修改按 `AGPL-3.0-or-later` 发布。
+- `socratic-tutor/` 衍生自 [janestreet/agent_skills](https://github.com/janestreet/agent_skills)（MIT License，Copyright (c) 2026 Jane Street Group, LLC），完整上游版权与许可声明保留在 [socratic-tutor/LICENSE.upstream.txt](./socratic-tutor/LICENSE.upstream.txt)；本仓库内的增量修改按 `AGPL-3.0-or-later` 发布。
 
 ## 仓库体检
 
