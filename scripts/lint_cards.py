@@ -37,8 +37,11 @@ KNOWN_FIELDS = frozenset({
 })
 
 MAX_QUESTION_CHARS = 65
+MAX_CHAINED_FILL_CHARS = 95
 MAX_CHOICE_OPTION_CHARS = 28
 MAX_QA_ANSWER_CHARS = 75
+MAX_MINDMAP_NODES = 10
+MAX_MINDMAP_NODE_CHARS = 48
 CHOICE_LENGTH_RATIO_LIMIT = 2.2
 CHOICE_LENGTH_DIFF_MIN = 10
 
@@ -223,11 +226,87 @@ def _lint_occlusion_card(card_id: str, occlusion_image: str, extra: dict[str, An
     return issues
 
 
-def _lint_mindmap_card(card_id: str, extra: dict[str, Any]) -> list[LintIssue]:
+def _is_p1_consolidation(card: dict[str, Any], extra: dict[str, Any]) -> bool:
+    raw_prio = str(card.get("priority") or extra.get("priority") or "").strip().lower()
+    if raw_prio in {"p1", "low", "fuzzy", "consolidation"}:
+        return True
+    if str(extra.get("tier") or "").strip().lower() == "fuzzy":
+        return True
+    if str(extra.get("role") or "").strip().lower() == "consolidation":
+        return True
+    tags = card.get("tags") or []
+    return isinstance(tags, list) and "priority::p1" in tags
+
+
+def _walk_mindmap_nodes(
+    nodes: Any,
+    card_id: str,
+    issues: list[LintIssue],
+    texts: list[str],
+    *,
+    depth: int = 0,
+) -> None:
+    if depth > 8:
+        issues.append(LintIssue(card_id, "mindmap-depth", "思维导图节点嵌套超过 8 层。"))
+        return
+    if not isinstance(nodes, list):
+        issues.append(LintIssue(card_id, "mindmap-children", "思维导图节点列表必须是数组。"))
+        return
+    for raw_node in nodes:
+        if not isinstance(raw_node, dict):
+            issues.append(LintIssue(card_id, "mindmap-node-type", "思维导图每个节点必须是含 text 字段的对象。"))
+            continue
+        text = str(raw_node.get("text") or "").strip()
+        if not text:
+            issues.append(LintIssue(card_id, "mindmap-node-empty", "思维导图存在空文本节点。"))
+            continue
+        texts.append(text)
+        children = raw_node.get("children")
+        if children is not None:
+            _walk_mindmap_nodes(children, card_id, issues, texts, depth=depth + 1)
+
+
+def _lint_mindmap_card(card_id: str, extra: dict[str, Any], allow_long: bool) -> list[LintIssue]:
     tree = extra.get("mindmap")
     if not isinstance(tree, list) or not tree:
         return [LintIssue(card_id, "mindmap-tree", "思维导图卡必须在 extra.mindmap 中提供非空节点数组。")]
-    return []
+    issues: list[LintIssue] = []
+    texts: list[str] = []
+    _walk_mindmap_nodes(tree, card_id, issues, texts)
+    if not allow_long and len(texts) > MAX_MINDMAP_NODES:
+        issues.append(
+            LintIssue(
+                card_id,
+                "mindmap-node-count",
+                f"思维导图节点数 {len(texts)} 超过 {MAX_MINDMAP_NODES} 个；串联卡请控制在 2–4 个紧密关联点以内。",
+            )
+        )
+    cloze_total = 0
+    for idx, txt in enumerate(texts, start=1):
+        tokens = _CLOZE_RE.findall(txt)
+        if txt.count("{{c") != len(tokens):
+            issues.append(
+                LintIssue(card_id, "mindmap-cloze-unclosed", f"导图节点 {idx} 存在未闭合的 {{{{cN::...}}}} 标记。")
+            )
+        cloze_total += len(tokens)
+        visible = _visible_cloze_question(txt)
+        if not allow_long and len(visible) > MAX_MINDMAP_NODE_CHARS:
+            issues.append(
+                LintIssue(
+                    card_id,
+                    "mindmap-node-length",
+                    f"导图节点 {idx} 长度 {len(visible)} 字超过 {MAX_MINDMAP_NODE_CHARS} 字；请精简为短语。",
+                )
+            )
+    if texts and cloze_total == 0:
+        issues.append(
+            LintIssue(
+                card_id,
+                "mindmap-cloze-missing",
+                "思维导图卡至少需要 1 处 {{c1::...}} 节点挖空，避免复习退化为纯被动浏览。",
+            )
+        )
+    return issues
 
 
 def lint_cards(cards: Sequence[dict[str, Any]], *, allow_long: bool = False) -> list[LintIssue]:
@@ -260,26 +339,35 @@ def lint_cards(cards: Sequence[dict[str, Any]], *, allow_long: bool = False) -> 
             )
             continue
 
+        extra, extra_issues = _parse_extra(card.get("extra"), card_id)
+        issues.extend(extra_issues)
+
         question = str(card.get("question") or "").strip()
         if not question:
             issues.append(LintIssue(card_id, "question-empty", "缺少非空 question 字段。"))
 
         visible_question = _visible_cloze_question(question) if card_type == "fill" else question
-        if not allow_long and len(visible_question) > MAX_QUESTION_CHARS:
+        max_question_chars = (
+            MAX_CHAINED_FILL_CHARS
+            if (
+                card_type == "fill"
+                and _is_p1_consolidation(card, extra)
+                and len(_CLOZE_RE.findall(question)) >= 2
+            )
+            else MAX_QUESTION_CHARS
+        )
+        if not allow_long and len(visible_question) > max_question_chars:
             issues.append(
                 LintIssue(
                     card_id,
                     "question-length",
-                    f"题干长度 {len(visible_question)} 字超过 {MAX_QUESTION_CHARS} 字；请将背景叙述与补充定义移至 notes。",
+                    f"题干长度 {len(visible_question)} 字超过 {max_question_chars} 字；请将背景叙述与补充定义移至 notes。",
                 )
             )
 
         raw_answer = str(card.get("answer") or "").strip()
         if _UNSAFE_HTML_RE.search(raw_answer):
             issues.append(LintIssue(card_id, "answer-unsafe-html", "answer 字段包含可执行 HTML/脚本片段。"))
-
-        extra, extra_issues = _parse_extra(card.get("extra"), card_id)
-        issues.extend(extra_issues)
 
         variants = extra.get("variants")
         if variants is not None:
@@ -323,7 +411,7 @@ def lint_cards(cards: Sequence[dict[str, Any]], *, allow_long: bool = False) -> 
         elif card_type == "occlusion":
             issues.extend(_lint_occlusion_card(card_id, str(card.get("occlusion_image") or ""), extra))
         elif card_type == "mindmap":
-            issues.extend(_lint_mindmap_card(card_id, extra))
+            issues.extend(_lint_mindmap_card(card_id, extra, allow_long))
 
     return issues
 

@@ -232,4 +232,5 @@ description: "用严格的契约做概念讲解与理解构建：从学习者已
 
 ## 质量样例（按需参考）
 
-两则对照样例（缓存严格定义 vs 表面定义、k-means 旅程 vs 词条）原文完整保留在 [references/quality-examples.md](./references/quality-examples.md)，需要核对严格度标准时读取。
+- 两则基础对照样例（缓存严格定义 vs 表面定义、k-means 旅程 vs 词条）原文完整保留在 [references/quality-examples.md](./references/quality-examples.md)，需要核对严格度标准时读取。
+- 完整多轮对话范例（C 语言形式化验证 `v0 → v5`：摸底、设计空间坐标、零先用后定义、反例共同建构、苏格拉底反谄媚逼问与双模式互切）及 5 组高频反模式对照见 [references/dialogue-examples.md](./references/dialogue-examples.md)，首次执行或拿不准节奏时读取。

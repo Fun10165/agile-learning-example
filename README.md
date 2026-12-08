@@ -44,13 +44,41 @@
 
 ## 目录
 
-- [guided-concept-learning/](./guided-concept-learning/SKILL.md)：教一个概念怎么讲清楚、怎么按版本迭代，本页这份笔记就是它的示例。
+- [guided-concept-learning/](./guided-concept-learning/SKILL.md)：教一个概念怎么讲清楚、怎么按版本迭代（含 [quality-examples.md](./guided-concept-learning/references/quality-examples.md) 严格度样例与 [dialogue-examples.md](./guided-concept-learning/references/dialogue-examples.md) 完整多轮对话范例及反模式对照），本页这份笔记就是它的起点示例。
 - [guided-course-outline/](./guided-course-outline/SKILL.md)：给一个主题排出学习顺序，只给章名与节名，再交给前一个 skill 逐节展开。
-- [rigorous-anki-card-authoring/](./rigorous-anki-card-authoring/SKILL.md)：把学过的内容做成逐张审计、经批准后才出包的 Anki 卡组。
+- [rigorous-anki-card-authoring/](./rigorous-anki-card-authoring/SKILL.md)：把学过的内容做成逐张审计、经批准后才出包的 Anki 卡组（含 [card-examples.md](./rigorous-anki-card-authoring/references/card-examples.md) 正反例）。
 - [socratic-tutor/](./socratic-tutor/SKILL.md)：带抽象层锁定与遇阻熔断规则的苏格拉底追问式教学（基于 Jane Street 开源版修改，上游 MIT 许可见 [LICENSE.upstream](./socratic-tutor/LICENSE.upstream)）。
 - `scripts/`：确定性门禁与工具——[lint_cards.py](./scripts/lint_cards.py)（Anki 卡片格式与最小信息检查）、[link_skills.py](./scripts/link_skills.py)（软链到本机 Agent 目录，保持唯一真源）、[check_repo.py](./scripts/check_repo.py)（仓库体检与单测）。
 - [RULES.md](./RULES.md)、[AGENTS.md](./AGENTS.md)：作者的 agent 使用偏好，可选择性试用。
-- [anki-open-template/](./anki-open-template/README.md)：面向中文卡片的多题型 Anki 模板与 APKG 打包程序（submodule，克隆后需 `git submodule update --init`）。
+- [anki-open-template/](./anki-open-template/README.md)：面向中文卡片的多题型 Anki 模板与 APKG 打包程序（可选 submodule，仅制卡时需要 `git submodule update --init`）。
+
+## 怎么选用（按轻重分两条路线）
+
+### 路线 A：只要纯 Skills（轻量、跨平台、1 分钟上手）
+
+适合只想在 Claude Code / Codex / Antigravity / OMP / Cursor 里直接用这 4 套学习提示词、**不想装任何桌面工具或拉子模块**的同学：
+
+```bash
+# 1. 普通克隆（无需拉 anki-open-template 子模块）
+git clone https://github.com/Fun10165/agile-learning-example.git
+cd agile-learning-example
+
+# 2. 软链全部 4 个 skill 到你使用的 Agent 目录（预览满意后加 --apply）：
+python3 scripts/link_skills.py --target ~/.claude/skills --apply           # Claude Code
+python3 scripts/link_skills.py --target ~/.codex/skills --apply            # Codex
+python3 scripts/link_skills.py --target ~/.gemini/config/skills --apply    # Antigravity (agy)
+python3 scripts/link_skills.py --target ~/.omp/agent/managed-skills --apply # OMP
+
+# 如果只想装其中 1 个 skill（例如只要概念讲解）：
+python3 scripts/link_skills.py --skill guided-concept-learning --target ~/.claude/skills --apply
+```
+
+> 连仓库都不想 clone 时，直接复制 [guided-concept-learning/SKILL.md](./guided-concept-learning/SKILL.md)（顺手参考 [dialogue-examples.md](./guided-concept-learning/references/dialogue-examples.md)）发给你的 AI 就能立刻体验。
+
+### 路线 B：需要 Anki 制卡模板，或想要完整 macOS 自动化工作台
+
+- **仅额外需要 Anki 多题型模板**：克隆时加 `--recurse-submodules`（或在已克隆目录执行 `git submodule update --init`），模板已自带构建好的 `front.html` / `back.html` / `styles.css`，出卡前跑 `python3 scripts/lint_cards.py cards.json`。
+- **想要 macOS 同款全自动工作台**（`右⌘+L/K/J` 全局划词与框选截图秒出轻线、后台并行搜一手资料、搁置仓 `resume` 热启动、P0/P1 双牌组自动导 Anki、MarginNote 5 只读桥接）：配套使用 [Fun10165/learning-workbench](https://github.com/Fun10165/learning-workbench)。
 
 ## 开源协议
 
@@ -58,17 +86,8 @@
 - 子模块 `anki-open-template/` 保留其上游 [GPL-3.0-only](./anki-open-template/LICENSE) 协议。
 - `socratic-tutor/` 衍生自 [janestreet/agent_skills](https://github.com/janestreet/agent_skills)（MIT License，Copyright (c) 2026 Jane Street Group, LLC），完整上游版权与许可声明保留在 [socratic-tutor/LICENSE.upstream](./socratic-tutor/LICENSE.upstream)；本仓库内的增量修改按 `AGPL-3.0-or-later` 发布。
 
-## 快速使用
+## 仓库体检
 
 ```bash
-# 1. 拉取含 Anki 模板子模块的完整仓库
-git clone --recurse-submodules https://github.com/Fun10165/agile-learning-example.git
-cd agile-learning-example
-
-# 2. 以本仓库为唯一真源，软链到你使用的 Agent skills 目录（默认 dry-run，确认后加 --apply）
-python3 scripts/link_skills.py --target ~/.gemini/config/skills
-
-# 3. 出卡前做确定性检查 / 改动仓库后跑门禁
-python3 scripts/lint_cards.py cards.json
 python3 scripts/check_repo.py
 ```

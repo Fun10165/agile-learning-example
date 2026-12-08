@@ -206,3 +206,4 @@ Keep planning metadata such as the seven-part audit, concept lists, logic chains
 - Approval for one section never authorizes later sections.
 - Do not trade coverage for a smaller count; add necessary low-priority prerequisite or bridge cards while keeping every card atomic.
 - When the user explicitly wants fast, lightweight card creation without this full audit-and-confirmation workflow, confirm the lighter scope first instead of silently skipping audits.
+- Copyable 9-field positive/anti-pattern JSON examples (including P0 atomic cards, P1 linked `mindmap` cloze cards, and chained multi-cloze `fill` cards) are in [references/card-examples.md](./references/card-examples.md).

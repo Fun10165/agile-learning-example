@@ -44,7 +44,20 @@ class LintCardsTests(unittest.TestCase):
                 "id": "M01",
                 "type": "mindmap",
                 "question": "HTTP 缓存分支",
-                "extra": {"mindmap": [{"text": "强缓存", "children": [{"text": "max-age"}]}]},
+                "extra": {
+                    "priority": "p1",
+                    "mindmap": [{"text": "强缓存", "children": [{"text": "核心指令：{{c1::max-age}}"}]}],
+                },
+            },
+            {
+                "id": "F-P1-01",
+                "type": "fill",
+                "question": (
+                    "[TCP 拥塞] 慢启动每 RTT 翻倍到 {{c1::ssthresh}}，进入 {{c2::拥塞避免}} 线性探测，"
+                    "收到 {{c3::3个重复ACK}} 触发快速重传并减半窗口。"
+                ),
+                "answer": "ssthresh||拥塞避免||3个重复ACK",
+                "extra": {"priority": "p1", "tier": "fuzzy", "role": "consolidation"},
             },
         ]
         self.assertEqual(lint_cards.lint_cards(cards), [])
@@ -86,6 +99,28 @@ class LintCardsTests(unittest.TestCase):
         rules = {i.rule for i in lint_cards.lint_cards(cards)}
         self.assertIn("fill-cloze-escape", rules)
         self.assertIn("fill-answer-count", rules)
+
+    def test_mindmap_and_p1_fill_guardrails(self) -> None:
+        cards = [
+            {
+                "id": "M02",
+                "type": "mindmap",
+                "question": "纯展示导图",
+                "extra": {"mindmap": [{"text": "节点A", "children": [{"text": "没有挖空的纯文本节点"}]}]},
+            },
+            {
+                "id": "F-P0-LONG",
+                "type": "fill",
+                "question": (
+                    "[P0 超长题干] 这里是一段超过六十五个可见字符但未标注为 P1 串联卡的"
+                    "{{c1::普通填空}}和{{c2::第二个挖空}}用来验证 P0 依然严格收紧在六十五字内。"
+                ),
+                "answer": "普通填空||第二个挖空",
+            },
+        ]
+        rules = {i.rule for i in lint_cards.lint_cards(cards)}
+        self.assertIn("mindmap-cloze-missing", rules)
+        self.assertIn("question-length", rules)
 
     def test_allow_long_skips_length_checks_only(self) -> None:
         cards = [
