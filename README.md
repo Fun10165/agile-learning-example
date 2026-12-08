@@ -44,8 +44,32 @@
 
 ## 目录
 
-- `guided-concept-learning/`：教一个概念怎么讲清楚、怎么按版本迭代，本页这份笔记就是它的示例。
-- `guided-course-outline/`：给一个主题排出学习顺序，只给章名与节名，再交给前一个 skill 逐节展开。
-- `rigorous-anki-card-authoring/`：把学过的内容做成逐张审计、经批准后才出包的 Anki 卡组。
-- `RULES.md`、`AGENTS.md`：作者的 agent 使用偏好，可选择性试用。
-- `anki-open-template/`：Anki 模板的生成程序，以 submodule 形式引入，克隆后需要 `git submodule update --init` 才能看到内容。
+- [guided-concept-learning/](./guided-concept-learning/SKILL.md)：教一个概念怎么讲清楚、怎么按版本迭代，本页这份笔记就是它的示例。
+- [guided-course-outline/](./guided-course-outline/SKILL.md)：给一个主题排出学习顺序，只给章名与节名，再交给前一个 skill 逐节展开。
+- [layered-use-learning/](./layered-use-learning/SKILL.md)：按工作抽象层、知识持久度三阶与 Use Mode 真实微任务驱动学习，附 3 分钟冷启动协议。
+- [rigorous-anki-card-authoring/](./rigorous-anki-card-authoring/SKILL.md)：把学过的内容做成逐张审计、经批准后才出包的 Anki 卡组。
+- [socratic-tutor/](./socratic-tutor/SKILL.md)：带抽象层锁定与遇阻熔断规则的苏格拉底追问式教学（基于 Jane Street 开源版修改，上游 MIT 许可见 [LICENSE.upstream](./socratic-tutor/LICENSE.upstream)）。
+- `scripts/`：确定性门禁与工具——[lint_cards.py](./scripts/lint_cards.py)（Anki 卡片格式与最小信息检查）、[link_skills.py](./scripts/link_skills.py)（软链到本机 Agent 目录，保持唯一真源）、[check_repo.py](./scripts/check_repo.py)（仓库体检与单测）。
+- [RULES.md](./RULES.md)、[AGENTS.md](./AGENTS.md)：作者的 agent 使用偏好，可选择性试用。
+- [anki-open-template/](./anki-open-template/README.md)：面向中文卡片的多题型 Anki 模板与 APKG 打包程序（submodule，克隆后需 `git submodule update --init`）。
+
+## 开源协议
+
+- 本仓库采用 [AGPL-3.0-or-later](./LICENSE) 开源协议。
+- 子模块 `anki-open-template/` 保留其上游 [GPL-3.0-only](./anki-open-template/LICENSE) 协议。
+- `socratic-tutor/` 衍生自 [janestreet/agent_skills](https://github.com/janestreet/agent_skills)（MIT License，Copyright (c) 2026 Jane Street Group, LLC），完整上游版权与许可声明保留在 [socratic-tutor/LICENSE.upstream](./socratic-tutor/LICENSE.upstream)；本仓库内的增量修改按 `AGPL-3.0-or-later` 发布。
+
+## 快速使用
+
+```bash
+# 1. 拉取含 Anki 模板子模块的完整仓库
+git clone --recurse-submodules https://github.com/Fun10165/agile-learning-example.git
+cd agile-learning-example
+
+# 2. 以本仓库为唯一真源，软链到你使用的 Agent skills 目录（默认 dry-run，确认后加 --apply）
+python3 scripts/link_skills.py --target ~/.gemini/config/skills
+
+# 3. 出卡前做确定性检查 / 改动仓库后跑门禁
+python3 scripts/lint_cards.py cards.json
+python3 scripts/check_repo.py
+```

@@ -7,7 +7,7 @@ description: "Use when the user wants carefully audited, iteratively designed An
 
 # Rigorous Anki Card Authoring
 
-Design a small, coherent section of cards, prove their quality in text, and obtain the user's explicit approval before implementing them. Cards can be sourced from external study material or from a version of a topic model built with the `guided-concept-learning` agile mode (see 与敏捷学习联动 below). This is the rigorous alternative to `anki-card-authoring`; do not use it merely to produce a quick batch.
+Design a small, coherent section of cards, prove their quality in text, and obtain the user's explicit approval before implementing them. Cards can be sourced from external study material or from a version of a topic model built with the `guided-concept-learning` agile mode (see 与敏捷学习联动 below). Use this workflow whenever a deck needs explicit coverage, per-card audits, and approval; do not use it merely to produce a quick un-audited batch.
 
 ## Non-negotiable boundary
 
@@ -151,33 +151,7 @@ During planning, do not expose repository field arrays, helper calls, script str
 
 Immediately after **each** card, output:
 
-```text
-Card <ID or planning label>
-- Type:
-- Importance + reason:
-- Prompt/cloze/options:
-- Expected answer:
-- Explanation/grounding (source + time marker when required):
-
-Checks 1-7
-1. Context independence — [符合/不符合]: check every sub-rule separately: domain labels, standalone context, ambiguity, unique grading, and scope/time/version qualifiers; give a detailed card-specific reason for each.
-2. Minimum information — [符合/不符合]: check every sub-rule separately: one fact/step, enumeration splitting, prompt/answer length, preferred/source language, concise natural Chinese where applicable, justified retention of technical English/code/symbols or a one-time bilingual term, mobile scanability with no needless line breaks or fragmented layout, image suitability, no true/false framing, and no multi-fact answer; give a detailed reason for each.
-3. Grounding — [符合/不符合]: classify the claim and give its exact source and time marker, or explain precisely why it is a stable high-confidence formal fact.
-4. Importance — [符合/不符合]: state the level and detailed reason, including whether a necessary low-priority role is preserved.
-5. Connectivity — [符合/不符合]: check prerequisites, prior motivation card or motivation statement, downstream use, and every required bridge; give a detailed reason for each.
-6. Cloze — [符合/不符合]: check whether cloze is the leanest unambiguous form, whether only a small answer span is hidden, and whether grammar leaks the answer.
-7. Controlled redundancy — [符合/不符合]: identify the distinct retrieval route and counterpart, or why no redundancy is needed; separately confirm that Principles 1-2 remain intact.
-
-All concepts mentioned
-- Every concept appearing anywhere in the prompt, answer, options/distractors, explanation, source framing, or required reasoning—not only the main concept.
-- For each concept: already explained / common prerequisite / requires explanation or bridge card. Even when treated as a common prerequisite, introduce it briefly before first use; a concept may not appear unexplained merely because the author assumes the reader once learned it.
-
-Logic chain
-- prerequisite → cue/condition → inference/relation → target answer → consequence/use
-
-Choice-only distractor audit
-- For each distractor: intended misconception, plausibility, category/granularity match, and why it has no answer-revealing surface cue.
-```
+Follow the exact output template verbatim in [references/audit-template.md](./references/audit-template.md).
 
 Mark every principle and each of its sub-rules explicitly as `符合` or `不符合`, then give detailed card-specific evidence; a bare pass label is never enough. Do not summarize concepts once for the batch; list them after every card.
 
@@ -221,7 +195,7 @@ After explicit approval, map approved content to the existing 9-field contract, 
 
 `id`, `type`, `question`, `options`, `answer`, `notes`, `extra`, `audio`, `occlusion_image`.
 
-For repository work, follow the existing `~/Developer/anki-awesome-select/scripts/generate_*_apkg.py` conventions and reuse the project's `note()` and `write_deck()` patterns rather than inventing another generator path. Preserve strict JSON requirements where relevant. Implement only the approved section and validate its generated artifact according to repository guidance.
+For repository work, follow `anki-open-template/skills/anki-open-template/references/card-schema.md` and `anki-open-template/scripts/generate_apkg.py`'s `note()` / `write_deck()` patterns rather than inventing another generator path. Preserve strict JSON requirements where relevant. Before packaging, run `python3 scripts/lint_cards.py <cards.json>` to verify mechanical field, length, cloze, and choice-cue invariants, and validate the generated artifact according to repository guidance.
 
 Keep planning metadata such as the seven-part audit, concept lists, logic chains, and importance outside the 9-field card schema unless the user explicitly wants selected learner-facing material in `notes`.
 
@@ -231,4 +205,4 @@ Keep planning metadata such as the seven-part audit, concept lists, logic chains
 - A section is not ready for implementation until both the ordinary self-audit and hostile audit pass and the user explicitly confirms it.
 - Approval for one section never authorizes later sections.
 - Do not trade coverage for a smaller count; add necessary low-priority prerequisite or bridge cards while keeping every card atomic.
-- Use `anki-card-authoring` instead when the user explicitly wants fast, lightweight card creation without this audit-and-confirmation workflow.
+- When the user explicitly wants fast, lightweight card creation without this full audit-and-confirmation workflow, confirm the lighter scope first instead of silently skipping audits.
