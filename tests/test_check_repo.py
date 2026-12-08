@@ -31,6 +31,25 @@ class CheckRepoTests(unittest.TestCase):
             self.assertTrue(check_repo.check_skills(root))
             self.assertTrue(check_repo.check_relative_links(root))
 
+    def test_uninitialized_submodule_links_pass_route_a(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "LICENSE").write_text("GNU AFFERO GENERAL PUBLIC LICENSE\n", encoding="utf-8")
+            (root / "anki-open-template").mkdir()  # Empty dir, simulating plain git clone without submodules
+            (root / "README.md").write_text(
+                "See [tpl](./anki-open-template/README.md) and [lic](./anki-open-template/LICENSE).\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(check_repo.check_relative_links(root), [])
+            self.assertEqual(check_repo.check_licenses(root), [])
+
+            # Regular broken links outside the uninitialized submodule still fail
+            (root / "README.md").write_text(
+                "See [tpl](./anki-open-template/README.md) and [bad](./does-not-exist.md).\n",
+                encoding="utf-8",
+            )
+            self.assertTrue(check_repo.check_relative_links(root))
+
     def test_catches_hardcoded_personal_path(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

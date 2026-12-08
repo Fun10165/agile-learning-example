@@ -70,8 +70,14 @@ def check_skills(root: Path = ROOT) -> list[str]:
 
 
 def check_relative_links(root: Path = ROOT) -> list[str]:
-    """Contract: all relative markdown links in README.md and top-level skills resolve cleanly."""
+    """Contract: all relative markdown links in README.md and top-level skills resolve cleanly.
+
+    Links pointing inside the optional `anki-open-template/` submodule are skipped when that
+    submodule has not been initialized (Route A plain `git clone`), and validated whenever checked out.
+    """
     failures: list[str] = []
+    sub_root = (root / "anki-open-template").resolve()
+    submodule_checked_out = (sub_root / "LICENSE").is_file() or (sub_root / "README.md").is_file()
     md_files = [root / "README.md"] + sorted(
         p for p in root.glob("*/SKILL.md") if p.parent.name != "anki-open-template"
     )
@@ -87,6 +93,8 @@ def check_relative_links(root: Path = ROOT) -> list[str]:
             if not clean_target:
                 continue
             resolved = (md_file.parent / clean_target).resolve()
+            if not submodule_checked_out and (resolved == sub_root or resolved.is_relative_to(sub_root)):
+                continue
             if not resolved.exists():
                 failures.append(
                     f"{md_file.relative_to(root)}: broken relative link -> {raw_target}"

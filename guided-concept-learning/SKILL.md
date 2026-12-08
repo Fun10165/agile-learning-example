@@ -179,16 +179,15 @@ description: "用严格的契约做概念讲解与理解构建：从学习者已
 
 ### 示例
 
-本 skill 自带一个完整的实例：`examples/posix-perms-notes/`（POSIX 权限系统的逐版笔记）。**它的工作区默认检出在起点版本（`v0` 分支）**：你第一眼看到的 `README.md` 就是 v0 的形态，不是迭代后的版本。
+本 skill 自带一个完整的演化实例：`examples/posix-perms-notes/`（POSIX 权限系统从 `v0` 到 `v7` 的逐版笔记）。工作区当前检出的 `README.md` 是迭代完成后的最新版（`v7`），完整的 `v0 → v7` 演化轨迹保存在本仓库的 git 提交历史里。
 
-**产出任何一版之前 MUST 已读过示例**（读多个版本、理解迭代）：示例不是学习对象、与用户主题无关，读它的时机自由（澄清之前或之后都行），但它传递的形态标准（v0 有多幼稚、一版的结构、缺口清单长什么样）是产出前必须装上的。只看工作区的一个快照 MUST NOT 算读过示例：
+**产出任何一版之前 MUST 已读过示例**（读多个版本、理解迭代）：示例与用户主题无关，读它的时机自由（澄清之前或之后都行），但它传递的形态标准（`v0` 有多幼稚、一版的结构、缺口清单长什么样）是产出前必须装上的。只看工作区里的终稿快照 MUST NOT 算读过示例：
 
-- 看完整迭代序列：`git log --all --oneline`（`vN: <动机> → <机制>`，最新的在上）；
-- 按时间顺序读：`git log --all --oneline --reverse`；
-- 看某一版改了什么：`git show <hash>`；看某一版当时的工作区：`git checkout <hash>`；
-- 看完回到起点：`git checkout v0`。
+- 按时间顺序看完整演化序列：`git log --oneline --reverse -- guided-concept-learning/examples/posix-perms-notes/`（每条提交采用 `vN: <动机> → <机制>`）；
+- 只读查看真正的 `v0` 起点全文（无需切换分支）：对上面第一条 `v0` 提交哈希执行 `git show <v0-hash>:guided-concept-learning/examples/posix-perms-notes/README.md`（例如本仓中的 `61f7b9a`）；
+- 查看任意一版的演化 diff 与完整快照：`git show <hash> -- guided-concept-learning/examples/posix-perms-notes/`，以及 `git show <hash>:guided-concept-learning/examples/posix-perms-notes/README.md`。
 
-（`v0` 分支只用于展示起点；迭代发生在 `main` 分支上，不要在 `v0` 上继续提交。）
+（若当前环境仅复制了单份 skill 文件而没有 git 历史，可改读同目录下的 [references/dialogue-examples.md](./references/dialogue-examples.md) 查看完整的 `v0 → v5` 演进示范。）
 
 ## 术语定义契约
 
