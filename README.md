@@ -30,7 +30,7 @@ AI 不会在推导中途频繁打断，只在后台记录这些表述差异。
 
 - **日常快速查询**：可配合 macOS 工作台 [learning-workbench](https://github.com/Fun10165/learning-workbench)，通过全局快捷键划词或截图，弹出窗口获取简明解答。
 - **双模式按需切换**：同一主题内支持「单次讲解」与「敏捷学习」互切。内容简单时直接采用单次讲解，遇到复杂机制再转入版本迭代。
-- **按需制卡与脚本校验**：仅将真实盲区、易混点与标准术语制成 Anki 卡片，并通过校验脚本检查格式与信息粒度。
+- **按需制卡与刻意练习**：仅将真实盲区、易混点与标准术语制成 Anki 卡片；需要脱离 AI 独立解题、打 CTF 或做前沿决策时，显式切入双轨刻意练习（不代工、分级提示、客观环境验证）。
 
 ---
 
@@ -67,6 +67,7 @@ python3 scripts/link_skills.py --target ~/.omp/agent/managed-skills --apply # OM
 - [guided-concept-learning/](./guided-concept-learning/SKILL.md)：核心概念讲解与敏捷学习工作流，附 [多轮对话范例与反模式对照](./guided-concept-learning/references/dialogue-examples.md) 及 [POSIX 权限演化实例](./guided-concept-learning/examples/posix-perms-notes/README.md)。
 - [guided-course-outline/](./guided-course-outline/SKILL.md)：按依赖顺序生成主题章节目录。
 - [socratic-tutor/](./socratic-tutor/SKILL.md)：苏格拉底追问与摸底探针（衍生自 Jane Street 开源版，见 [LICENSE.upstream.txt](./socratic-tutor/LICENSE.upstream.txt)）。
+- [deliberate-practice/](./deliberate-practice/SKILL.md)：面向考试、CTF 与前沿决策的双轨刻意练习契约（禁代工、分级提示、四路归因回流），附 [三类场景示范与反模式对照](./deliberate-practice/references/practice-examples.md)。
 - [rigorous-anki-card-authoring/](./rigorous-anki-card-authoring/SKILL.md)：逐张审计、确认后出包的 Anki 制卡工作流，附 [正反例卡片](./rigorous-anki-card-authoring/references/card-examples.md)。
 - `scripts/`：卡片格式校验 [lint_cards.py](./scripts/lint_cards.py)、软链工具 [link_skills.py](./scripts/link_skills.py) 与仓库检查 [check_repo.py](./scripts/check_repo.py)。
 - [anki-open-template/](./anki-open-template/README.md)：多题型中文 Anki 卡片模板（可选子模块）。
