@@ -67,7 +67,7 @@ python3 scripts/link_skills.py --target ~/.omp/agent/managed-skills --apply # OM
 - [guided-concept-learning/](./guided-concept-learning/SKILL.md)：核心概念讲解与敏捷学习工作流，附 [多轮对话范例与反模式对照](./guided-concept-learning/references/dialogue-examples.md) 及 [POSIX 权限演化实例](./guided-concept-learning/examples/posix-perms-notes/README.md)。
 - [guided-course-outline/](./guided-course-outline/SKILL.md)：按依赖顺序生成主题章节目录。
 - [socratic-tutor/](./socratic-tutor/SKILL.md)：苏格拉底追问与摸底探针（衍生自 Jane Street 开源版，见 [LICENSE.upstream.txt](./socratic-tutor/LICENSE.upstream.txt)）。
-- [deliberate-practice/](./deliberate-practice/SKILL.md)：面向考试、CTF 与前沿决策的双轨刻意练习契约（禁代工、分级提示、四路归因回流），附 [三类场景示范与反模式对照](./deliberate-practice/references/practice-examples.md)。
+- [deliberate-practice/](./deliberate-practice/SKILL.md)：面向无 AI 拐杖场景的刻意练习契约（v0 迭代中：范围收窄、禁代工、最小提示、思维定势变式复验与退场规则）。
 - [rigorous-anki-card-authoring/](./rigorous-anki-card-authoring/SKILL.md)：逐张审计、确认后出包的 Anki 制卡工作流，附 [正反例卡片](./rigorous-anki-card-authoring/references/card-examples.md)。
 - `scripts/`：卡片格式校验 [lint_cards.py](./scripts/lint_cards.py)、软链工具 [link_skills.py](./scripts/link_skills.py) 与仓库检查 [check_repo.py](./scripts/check_repo.py)。
 - [anki-open-template/](./anki-open-template/README.md)：多题型中文 Anki 卡片模板（可选子模块）。
