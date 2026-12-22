@@ -110,6 +110,8 @@ Apply every principle to every card. A later principle never excuses violating P
 - For reversible translation, test both `A → B` and `B → A` only when both directions matter and each has a unique answer.
 - For reasoning, separate cues and intermediate steps when they are independently useful or too long to remain implicit.
 - Do not create cosmetic paraphrases with the same cue, duplicate facts without a retrieval purpose, or redundancy that violates Principles 1-2.
+- Prevent single-cloze monoculture on batches of 15+ cards: combine atomic clozes with contrast QA/choice cards, reversible pairs, `extra.variants` alternative stems, or SuperMemo-style `extra.cloze_mode: "random_one"` on multi-cloze fill cards when multiple independent slots belong to one compact relation.
+- Run `anki_leech_audit.py` periodically on active decks; redesign leech or high-friction cards (`buried`, `Again >= 2`, or slow recall) by fixing the underlying comprehension gap first, then splitting or rewriting with concrete cues.
 
 ## Choice-card and distractor quality
 

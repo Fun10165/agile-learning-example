@@ -47,6 +47,9 @@ CHOICE_LENGTH_DIFF_MIN = 10
 
 _CLOZE_RE = re.compile(r"\{\{c\d+::(.*?)\}\}", re.DOTALL)
 _UNESCAPED_DOUBLE_COLON_RE = re.compile(r"(?<!\\)(?:\\\\)*::")
+_BLOCK_MATH_RE = re.compile(r"\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]")
+_INLINE_MATH_RE = re.compile(r"(?<!\\)\$[^$\n]+?(?<!\\)\$|\\\([\s\S]*?\\\)")
+_WHITESPACE_RE = re.compile(r"\s+")
 _MULTI_SELECT_HINT_RE = re.compile(
     r"(多选|哪些|哪几|哪几项|全部|所有|多个|multiple|all that apply|select all)",
     re.IGNORECASE,
@@ -98,6 +101,12 @@ def _visible_cloze_question(question: str) -> str:
     return _CLOZE_RE.sub(_strip, question)
 
 
+def _effective_len(text: str) -> int:
+    """Measure prose length excluding LaTeX math spans and whitespace."""
+    no_math = _INLINE_MATH_RE.sub("", _BLOCK_MATH_RE.sub("", text))
+    return len(_WHITESPACE_RE.sub("", no_math))
+
+
 def _lint_choice_card(
     card_id: str,
     question: str,
@@ -112,12 +121,13 @@ def _lint_choice_card(
 
     if not allow_long:
         for idx, opt in enumerate(options, start=1):
-            if len(opt) > MAX_CHOICE_OPTION_CHARS:
+            opt_len = _effective_len(opt)
+            if opt_len > MAX_CHOICE_OPTION_CHARS:
                 issues.append(
                     LintIssue(
                         card_id,
                         "choice-option-length",
-                        f"选项 {idx} 长度 {len(opt)} 字超过 {MAX_CHOICE_OPTION_CHARS} 字；长句对比建议改用 qa 或 fill 卡。",
+                        f"选项 {idx} 长度 {opt_len} 字（不含空格与公式）超过 {MAX_CHOICE_OPTION_CHARS} 字；长句对比建议改用 qa 或 fill 卡。",
                     )
                 )
 
@@ -152,8 +162,8 @@ def _lint_choice_card(
             )
         )
 
-    correct_lens = [len(options[i - 1]) for i in parsed_indices]
-    distractor_lens = [len(opt) for i, opt in enumerate(options, start=1) if i not in seen_idx]
+    correct_lens = [_effective_len(options[i - 1]) for i in parsed_indices]
+    distractor_lens = [_effective_len(opt) for i, opt in enumerate(options, start=1) if i not in seen_idx]
     if correct_lens and distractor_lens:
         avg_correct = statistics.mean(correct_lens)
         med_distractor = statistics.median(distractor_lens)
@@ -172,14 +182,14 @@ def _lint_choice_card(
     return issues
 
 
-def _lint_fill_card(card_id: str, question: str, answers: list[str]) -> list[LintIssue]:
+def _lint_cloze_text(card_id: str, text: str, label: str = "填空题题干") -> tuple[list[str], list[LintIssue]]:
     issues: list[LintIssue] = []
-    if question.count("{{c") != len(_CLOZE_RE.findall(question)):
-        issues.append(LintIssue(card_id, "fill-cloze-unclosed", "填空题存在未闭合或格式错误的 {{cN::...}} 标记。"))
-    tokens = _CLOZE_RE.findall(question)
+    tokens = _CLOZE_RE.findall(text)
+    if text.count("{{c") != len(tokens):
+        issues.append(LintIssue(card_id, "fill-cloze-unclosed", f"{label}存在未闭合或格式错误的 {{{{cN::...}}}} 标记。"))
     if not tokens:
-        issues.append(LintIssue(card_id, "fill-cloze-missing", "填空题题干必须至少包含一个 {{c1::答案}} 挖空。"))
-        return issues
+        issues.append(LintIssue(card_id, "fill-cloze-missing", f"{label}必须至少包含一个 {{{{c1::答案}}}} 挖空。"))
+        return tokens, issues
     for idx, inner in enumerate(tokens, start=1):
         splits = _UNESCAPED_DOUBLE_COLON_RE.split(inner)
         if len(splits) > 2:
@@ -187,11 +197,22 @@ def _lint_fill_card(card_id: str, question: str, answers: list[str]) -> list[Lin
                 LintIssue(
                     card_id,
                     "fill-cloze-escape",
-                    f"第 {idx} 个挖空包含超过 1 处未转义的 ::；答案内部的双冒号必须写成 \\::。",
+                    f"{label}第 {idx} 个挖空包含超过 1 处未转义的 ::；答案内部的双冒号必须写成 \\::。",
                 )
             )
         if not splits[0].strip():
-            issues.append(LintIssue(card_id, "fill-cloze-empty", f"第 {idx} 个挖空的答案为空。"))
+            issues.append(LintIssue(card_id, "fill-cloze-empty", f"{label}第 {idx} 个挖空的答案为空。"))
+    return tokens, issues
+
+
+def _lint_fill_card(
+    card_id: str,
+    question: str,
+    answers: list[str],
+    extra: dict[str, Any] | None = None,
+) -> list[LintIssue]:
+    extra = extra or {}
+    tokens, issues = _lint_cloze_text(card_id, question, "填空题题干")
     if answers and len(answers) != len(tokens):
         issues.append(
             LintIssue(
@@ -200,6 +221,37 @@ def _lint_fill_card(card_id: str, question: str, answers: list[str]) -> list[Lin
                 f"填空题题干有 {len(tokens)} 个挖空，但 answer 字段给了 {len(answers)} 项。",
             )
         )
+    cloze_mode = extra.get("cloze_mode")
+    if cloze_mode is not None:
+        if cloze_mode not in {"all", "random_one"}:
+            issues.append(
+                LintIssue(
+                    card_id,
+                    "fill-cloze-mode",
+                    f"extra.cloze_mode 仅支持 'all' 或 'random_one'，收到：{cloze_mode!r}。",
+                )
+            )
+        elif cloze_mode == "random_one":
+            variants = extra.get("variants")
+            variant_has_multi = isinstance(variants, list) and any(
+                isinstance(v, str) and len(_CLOZE_RE.findall(v)) >= 2 for v in variants
+            )
+            if len(tokens) < 2 and not variant_has_multi:
+                issues.append(
+                    LintIssue(
+                        card_id,
+                        "fill-random-one-count",
+                        "extra.cloze_mode='random_one' 要求题干（或变体）至少包含 2 个挖空。",
+                    )
+                )
+    variants = extra.get("variants")
+    if isinstance(variants, list):
+        for v_idx, variant in enumerate(variants, start=1):
+            if not isinstance(variant, str) or not variant.strip():
+                issues.append(LintIssue(card_id, "fill-variant-empty", f"填空变体 {v_idx} 必须是非空字符串。"))
+                continue
+            _, v_issues = _lint_cloze_text(card_id, variant, f"填空变体 {v_idx}")
+            issues.extend(v_issues)
     return issues
 
 
@@ -290,12 +342,13 @@ def _lint_mindmap_card(card_id: str, extra: dict[str, Any], allow_long: bool) ->
             )
         cloze_total += len(tokens)
         visible = _visible_cloze_question(txt)
-        if not allow_long and len(visible) > MAX_MINDMAP_NODE_CHARS:
+        vis_len = _effective_len(visible)
+        if not allow_long and vis_len > MAX_MINDMAP_NODE_CHARS:
             issues.append(
                 LintIssue(
                     card_id,
                     "mindmap-node-length",
-                    f"导图节点 {idx} 长度 {len(visible)} 字超过 {MAX_MINDMAP_NODE_CHARS} 字；请精简为短语。",
+                    f"导图节点 {idx} 长度 {vis_len} 字（不含空格与公式）超过 {MAX_MINDMAP_NODE_CHARS} 字；请精简为短语。",
                 )
             )
     if texts and cloze_total == 0:
@@ -347,21 +400,23 @@ def lint_cards(cards: Sequence[dict[str, Any]], *, allow_long: bool = False) -> 
             issues.append(LintIssue(card_id, "question-empty", "缺少非空 question 字段。"))
 
         visible_question = _visible_cloze_question(question) if card_type == "fill" else question
+        is_random_one_fill = card_type == "fill" and extra.get("cloze_mode") == "random_one"
         max_question_chars = (
             MAX_CHAINED_FILL_CHARS
             if (
                 card_type == "fill"
-                and _is_p1_consolidation(card, extra)
+                and (_is_p1_consolidation(card, extra) or is_random_one_fill)
                 and len(_CLOZE_RE.findall(question)) >= 2
             )
             else MAX_QUESTION_CHARS
         )
-        if not allow_long and len(visible_question) > max_question_chars:
+        q_len = _effective_len(visible_question)
+        if not allow_long and q_len > max_question_chars:
             issues.append(
                 LintIssue(
                     card_id,
                     "question-length",
-                    f"题干长度 {len(visible_question)} 字超过 {max_question_chars} 字；请将背景叙述与补充定义移至 notes。",
+                    f"题干长度 {q_len} 字（不含空格与公式）超过 {max_question_chars} 字；请将背景叙述与补充定义移至 notes。",
                 )
             )
 
@@ -376,12 +431,23 @@ def lint_cards(cards: Sequence[dict[str, Any]], *, allow_long: bool = False) -> 
             elif not allow_long:
                 for v_idx, variant in enumerate(variants, start=1):
                     v_text = str(variant or "").strip()
-                    if len(v_text) > MAX_QUESTION_CHARS:
+                    v_visible = _visible_cloze_question(v_text) if card_type == "fill" else v_text
+                    v_max = (
+                        MAX_CHAINED_FILL_CHARS
+                        if (
+                            card_type == "fill"
+                            and (_is_p1_consolidation(card, extra) or is_random_one_fill)
+                            and len(_CLOZE_RE.findall(v_text)) >= 2
+                        )
+                        else MAX_QUESTION_CHARS
+                    )
+                    v_len = _effective_len(v_visible)
+                    if v_len > v_max:
                         issues.append(
                             LintIssue(
                                 card_id,
                                 "variant-length",
-                                f"变体 {v_idx} 长度 {len(v_text)} 字超过 {MAX_QUESTION_CHARS} 字。",
+                                f"变体 {v_idx} 长度 {v_len} 字（不含空格与公式）超过 {v_max} 字。",
                             )
                         )
 
@@ -398,16 +464,16 @@ def lint_cards(cards: Sequence[dict[str, Any]], *, allow_long: bool = False) -> 
         elif card_type == "qa":
             if not raw_answer:
                 issues.append(LintIssue(card_id, "qa-answer-empty", "问答题缺少非空 answer 字段。"))
-            elif not allow_long and len(raw_answer) > MAX_QA_ANSWER_CHARS:
+            elif not allow_long and _effective_len(raw_answer) > MAX_QA_ANSWER_CHARS:
                 issues.append(
                     LintIssue(
                         card_id,
                         "qa-answer-length",
-                        f"QA 答案长度 {len(raw_answer)} 字超过 {MAX_QA_ANSWER_CHARS} 字；核心结论压到 1 句，展开解析放 notes。",
+                        f"QA 答案长度 {_effective_len(raw_answer)} 字（不含空格与公式）超过 {MAX_QA_ANSWER_CHARS} 字；核心结论压到 1 句，展开解析放 notes。",
                     )
                 )
         elif card_type == "fill":
-            issues.extend(_lint_fill_card(card_id, question, _split_items(raw_answer)))
+            issues.extend(_lint_fill_card(card_id, question, _split_items(raw_answer), extra))
         elif card_type == "occlusion":
             issues.extend(_lint_occlusion_card(card_id, str(card.get("occlusion_image") or ""), extra))
         elif card_type == "mindmap":

@@ -112,8 +112,8 @@ class LintCardsTests(unittest.TestCase):
                 "id": "F-P0-LONG",
                 "type": "fill",
                 "question": (
-                    "[P0 超长题干] 这里是一段超过六十五个可见字符但未标注为 P1 串联卡的"
-                    "{{c1::普通填空}}和{{c2::第二个挖空}}用来验证 P0 依然严格收紧在六十五字内。"
+                    "[P0 超长题干] 这里是一段明显超过六十五个非空可见正文字符但未标注为 P1 串联卡的"
+                    "{{c1::普通填空}}和{{c2::第二个挖空}}用来验证 P0 依然严格收紧在六十五字上限以内。"
                 ),
                 "answer": "普通填空||第二个挖空",
             },
@@ -133,6 +133,66 @@ class LintCardsTests(unittest.TestCase):
         ]
         self.assertTrue(len(lint_cards.lint_cards(cards)) >= 2)
         self.assertEqual(lint_cards.lint_cards(cards, allow_long=True), [])
+
+    def test_length_excludes_whitespace_and_latex_math(self) -> None:
+        cards = [
+            {
+                "id": "F-MATH-01",
+                "type": "fill",
+                "question": (
+                    "[计网·Ch6 P2P] 大小 $F$ 文件分给 $N$ 节点，P2P 最小分发时间下界为 "
+                    r"{{c1::$\max\{F/u_s,\ F/d_{\min},\ NF/(u_s+\sum_{i=1}^{N} u_i)\}$::表达式}}。"
+                ),
+                "answer": r"$\max\{F/u_s,\ F/d_{\min},\ NF/(u_s+\sum_{i=1}^{N} u_i)\}$",
+            },
+            {
+                "id": "Q-MATH-02",
+                "type": "qa",
+                "question": (
+                    "[计网·Ch4] 设首部 $L_{\\text{hdr}} = 20\\ \\text{B}$ 与链路 $\\text{MTU} = M$，"
+                    "求非末片最大载荷？"
+                ),
+                "answer": (
+                    "非末片载荷必须为 8 B 整数倍："
+                    r"$$d_{\max} = \left\lfloor \frac{M - L_{\text{hdr}}}{8} \right\rfloor \times 8$$"
+                ),
+            },
+        ]
+        self.assertEqual(lint_cards.lint_cards(cards), [])
+        self.assertEqual(lint_cards._effective_len("  a b  $x^2 + y^2$  $$\\sum_{i=1}^n i$$  "), 2)
+
+    def test_fill_variants_and_random_one_mode(self) -> None:
+        valid = [
+            {
+                "id": "F-VAR-01",
+                "type": "fill",
+                "question": "[OS·页表] 快表 {{c1::TLB::缩写}} 缓存 {{c2::虚页号到物理页框号}} 的近期映射。",
+                "answer": "TLB || 虚页号到物理页框号",
+                "extra": {
+                    "cloze_mode": "random_one",
+                    "variants": [
+                        "[OS·页表] MMU 中用于缓存近期页表项的高速相联缓存是 {{c1::TLB::缩写}}。"
+                    ],
+                },
+            }
+        ]
+        self.assertEqual(lint_cards.lint_cards(valid), [])
+
+        invalid = [
+            {
+                "id": "F-VAR-BAD",
+                "type": "fill",
+                "question": "[OS·页表] 只有一个空 {{c1::TLB}}。",
+                "answer": "TLB",
+                "extra": {
+                    "cloze_mode": "random_one",
+                    "variants": ["[OS·页表] 缺少挖空的变体"],
+                },
+            }
+        ]
+        rules = {issue.rule for issue in lint_cards.lint_cards(invalid)}
+        self.assertIn("fill-random-one-count", rules)
+        self.assertIn("fill-cloze-missing", rules)
 
 
 if __name__ == "__main__":

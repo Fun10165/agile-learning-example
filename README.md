@@ -57,8 +57,9 @@ python3 scripts/link_skills.py --target ~/.omp/agent/managed-skills --apply # OM
 
 ### 路线 B：配合 Anki 模板或 macOS 工作台
 
-- **Anki 多题型模板**：克隆时附加 `--recurse-submodules`，或在已有目录运行 `git submodule update --init`。模板已包含预构建的前端文件，无需 Node.js。
+- **Anki 多题型模板**：克隆时附加 `--recurse-submodules`，或在已有目录运行 `git submodule update --init`。模板已包含预构建的前端文件，无需 Node.js，支持 `fill` 卡变体题干（`extra.variants`）、SuperMemo 式随机单挖空（`extra.cloze_mode: "random_one"`）、公式宽容判分与原讲稿溯源面板（`extra.source`）。
 - **macOS 自动化工作台**：配合 [Fun10165/learning-workbench](https://github.com/Fun10165/learning-workbench) 使用。
+- **方法论白皮书与案例集**：完整理论脉络与实战复盘见 [Fun10165/agent-era-learning](https://github.com/Fun10165/agent-era-learning)。
 
 ---
 
@@ -69,8 +70,8 @@ python3 scripts/link_skills.py --target ~/.omp/agent/managed-skills --apply # OM
 - [socratic-tutor/](./socratic-tutor/SKILL.md)：苏格拉底追问与摸底探针（衍生自 Jane Street 开源版，见 [LICENSE.upstream.txt](./socratic-tutor/LICENSE.upstream.txt)）。
 - [deliberate-practice/](./deliberate-practice/SKILL.md)：面向无 AI 拐杖场景的刻意练习契约（v0 迭代中：范围收窄、禁代工、最小提示、思维定势变式复验与退场规则）。
 - [rigorous-anki-card-authoring/](./rigorous-anki-card-authoring/SKILL.md)：逐张审计、确认后出包的 Anki 制卡工作流，附 [正反例卡片](./rigorous-anki-card-authoring/references/card-examples.md)。
-- `scripts/`：卡片格式校验 [lint_cards.py](./scripts/lint_cards.py)、软链工具 [link_skills.py](./scripts/link_skills.py) 与仓库检查 [check_repo.py](./scripts/check_repo.py)。
-- [anki-open-template/](./anki-open-template/README.md)：多题型中文 Anki 卡片模板（可选子模块）。
+- `scripts/`：确定性校验与审计脚本——卡片格式/长度/变体校验 [lint_cards.py](./scripts/lint_cards.py)、词表到卡片覆盖/对比/双向/反单一题型门禁 [lint_coverage.py](./scripts/lint_coverage.py)、只读 Anki SQLite 水蛭与高摩擦审计 [anki_leech_audit.py](./scripts/anki_leech_audit.py)、软链工具 [link_skills.py](./scripts/link_skills.py) 与仓库检查 [check_repo.py](./scripts/check_repo.py)。
+- [anki-open-template/](./anki-open-template/README.md)：多题型中文 Anki 卡片模板（可选子模块，含变体题干、`random_one` 随机单挖空与来源回跳）。
 - [personal/](./personal/README.md)：作者个人的通用 Agent 偏好备份，与上述学习方法无关，外部用户无需加载。
 
 ---
@@ -196,8 +197,8 @@ git show 61f7b9a:guided-concept-learning/examples/posix-perms-notes/README.md
 理解机制后，无需通篇背诵笔记。当前版本笔记用于建立整体结构，Anki 卡片仅覆盖关键检索点。
 
 - **版本绑定**：每张卡片记录来源版本号与提交哈希，不考察当前版本尚未引入的内容。次要主题在 `v0` 即可收尾并制卡。
-- **精选制卡范围**：重点覆盖三类内容——真实盲区与判断失误、尚不熟练的关联概念组，以及集中校准后的领域标准术语。
-- **随版本同步维护**：笔记更新至新版后，逐张复审旧卡片。机制未变则更新版本引用，机制改写则重制卡片，机制废弃则移除旧卡，避免卡组过时。
+- **精选制卡范围**：重点覆盖三类内容——真实盲区与判断失误、尚不熟练的关联概念组，以及集中校准后的领域标准术语。单批 15 张以上通过 `lint_coverage.py` 防止 100% 单空单一题型，结合对比卡、`extra.variants` 与 `extra.cloze_mode: "random_one"` 保持多角度检索。
+- **水蛭定期审计与随版本维护**：定期运行 `python3 scripts/anki_leech_audit.py --deck <牌组名>` 定位搁置/高重来/高耗时水蛭卡，先补懂机制再拆卡重写；笔记更新至新版后，逐张复审旧卡片，机制未变则更新版本引用，机制改写则重制，机制废弃则移除。
 
 ---
 
