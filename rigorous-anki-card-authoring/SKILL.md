@@ -92,6 +92,7 @@ Apply every principle to every card. A later principle never excuses violating P
 - Concepts the learner derived cleanly on first try outside high-illusion traps SHOULD stay lean (minimal checkpoint cards); concepts with recorded misconceptions MUST escalate to `P0-纠偏`.
 - Keep low-priority cards when they close a prerequisite, disambiguate a concept, or make an important chain complete. Do not delete them merely to make the deck look lean.
 - Priority is conveyed via native Anki tags (`priority::p0_misconception` / `p1_exam_core` / `p2_union` / `p3_extension`) so badges render cross-platform without adding a 10th field to the 9-field card schema.
+- **Learning-order invariant**: priority controls visual badges, `P0` relapse protection, and filtered review—NEVER the default card sequence. Cards in a section MUST be ordered strictly along the prerequisite/logical learning flow so new cards build a coherent mental model before hitting `P0` pitfalls.
 
 ### 5. Connectivity
 
@@ -114,7 +115,8 @@ Apply every principle to every card. A later principle never excuses violating P
 - For reversible translation, test both `A → B` and `B → A` only when both directions matter and each has a unique answer.
 - For reasoning, separate cues and intermediate steps when they are independently useful or too long to remain implicit.
 - Do not create cosmetic paraphrases with the same cue, duplicate facts without a retrieval purpose, or redundancy that violates Principles 1-2.
-- Prevent single-cloze monoculture on batches of 15+ cards: combine atomic clozes with contrast QA/choice cards, reversible pairs, `extra.variants` alternative stems, or SuperMemo-style `extra.cloze_mode: "random_one"` on multi-cloze fill cards when multiple independent slots belong to one compact relation.
+- Prevent single-cloze monoculture and single-stem rigidity: combine atomic clozes with contrast QA/choice cards, reversible pairs, structured `extra.variants` (`{ question, answer?, options?, notes? }` so variants test genuinely distinct retrieval routes rather than hollow paraphrasing), and SuperMemo-style `extra.cloze_mode: "random_one"`. On priority-tagged batches (`>= 8` `P0`/`P1` cards), at least 80% of `P0`/`P1` cards MUST carry `>= 2` retrieval variants, and every `P0` card MUST carry `>= 3` retrieval combinations (mechanically enforced by `lint_coverage.py`).
+- **FSRS single-memory-trace boundary (anti-stuffing rule)**: because Anki/FSRS tracks only ONE stability per card, ALL variants inside one note MUST probe the **same single underlying fact, causal chain, or contrast pair** (different angles, concrete instances, or reverse cues of one memory trace). NEVER stuff an independent sub-fact, separate branch, or separate prerequisite into `extra.variants` where passing Variant A could silently starve and decay Variant B—split independent facts into their own atomic cards.
 - Run `anki_leech_audit.py` periodically on active decks; redesign leech or high-friction cards (`buried`, `Again >= 2`, or slow recall) by fixing the underlying comprehension gap first, then splitting or rewriting with concrete cues.
 
 ## Choice-card and distractor quality

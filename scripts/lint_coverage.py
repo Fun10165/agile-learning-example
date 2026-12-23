@@ -140,58 +140,115 @@ def validate_glossary(glossary: dict) -> tuple[dict[str, dict], set[str], list[s
     return cmap, deferred_terms, errors
 
 
+def _extract_variant_entries(extra: dict) -> list[dict]:
+    raw_variants = extra.get("variants")
+    if not isinstance(raw_variants, list):
+        return []
+    out: list[dict] = []
+    for item in raw_variants:
+        if isinstance(item, str) and item.strip():
+            out.append({"question": item.strip(), "answer": ""})
+        elif isinstance(item, dict):
+            q = str(item.get("question") or "").strip()
+            if q:
+                ans = item.get("answer")
+                ans_str = " ".join(str(x) for x in ans) if isinstance(ans, list) else str(ans or "").strip()
+                out.append({"question": q, "answer": ans_str})
+    return out
+
+
 def _card_testable_text(card: dict) -> str:
     parts = [strip_cloze(str(card.get("question") or "")), str(card.get("answer") or "")]
     extra = _parse_extra_dict(card)
-    variants = extra.get("variants")
-    if isinstance(variants, list):
-        for v in variants:
-            if isinstance(v, str) and v.strip():
-                parts.append(strip_cloze(v))
+    for v in _extract_variant_entries(extra):
+        parts.append(strip_cloze(v["question"]))
+        if v["answer"]:
+            parts.append(v["answer"])
     if card.get("type") == "mindmap":
         parts.append(str(card.get("extra") or ""))
     return "\n".join(parts)
 
 
-def _card_has_multi_angle(card: dict) -> bool:
+def _card_variant_count(card: dict) -> int:
+    """Count distinct retrieval stems/combinations (matches anki-open-template resolveQuestionVariant)."""
     extra = _parse_extra_dict(card)
-    variants = extra.get("variants")
-    if isinstance(variants, list) and any(isinstance(v, str) and v.strip() for v in variants):
-        return True
-    if card.get("type") == "fill":
-        if len(CLOZE_RE.findall(str(card.get("question") or ""))) >= 2:
-            return True
-    return False
+    variants = [v["question"] for v in _extract_variant_entries(extra)]
+    ctype = str(card.get("type") or "").strip().lower()
+    if ctype == "fill":
+        valid_variants = [v for v in variants if CLOZE_RE.findall(v)]
+        base_pool = [str(card.get("question") or ""), *valid_variants]
+        if str(extra.get("cloze_mode") or "").strip().lower() == "random_one":
+            total = 0
+            for stem in base_pool:
+                n_clozes = len(CLOZE_RE.findall(stem))
+                total += n_clozes if n_clozes >= 2 else 1
+            return max(1, total)
+        n_q_clozes = len(CLOZE_RE.findall(str(card.get("question") or "")))
+        return max(len(base_pool), n_q_clozes if n_q_clozes >= 2 else 1)
+    return 1 + len(variants)
+
+
+def _card_has_multi_angle(card: dict) -> bool:
+    return _card_variant_count(card) >= 2
+
+
+def _card_priority_tier(card: dict) -> str:
+    tags = [str(t).strip().lower() for t in (card.get("tags") or [])]
+    extra = _parse_extra_dict(card)
+    raw_extra = str(extra.get("priority") or "").strip().lower()
+    for tier in VALID_PRIORITIES:
+        if f"priority::{tier}" in tags or raw_extra == tier:
+            return tier
+    return ""
 
 
 def check_batch_diversity(cards: list[dict], *, min_batch: int = 15) -> list[str]:
-    """Catch 100% single-cloze fill monoculture on substantial batches."""
-    if len(cards) < min_batch:
-        return []
-    non_fill = 0
-    multi_cloze = 0
-    with_variants = 0
-    for c in cards:
-        ctype = str(c.get("type") or "")
-        extra = _parse_extra_dict(c)
-        variants = extra.get("variants")
-        if isinstance(variants, list) and any(isinstance(v, str) and v.strip() for v in variants):
-            with_variants += 1
-        if ctype != "fill":
-            non_fill += 1
-        else:
-            if len(CLOZE_RE.findall(str(c.get("question") or ""))) >= 2:
-                multi_cloze += 1
-                if extra.get("cloze_mode") == "random_one":
-                    with_variants += 1
-    if non_fill == 0 and multi_cloze == 0 and with_variants == 0:
-        return [
-            f"CARD MONOCULTURE: batch has {len(cards)} cards and 100% are single-cloze 'fill' "
-            f"with 0 variants, 0 multi-cloze, and 0 qa/choice/occlusion/mindmap cards! "
-            f"Add extra.variants, cloze_mode='random_one', contrast qa, or choice cards "
-            f"(or pass --allow-monoculture for legacy batches)."
-        ]
-    return []
+    """Catch single-cloze monoculture and enforce multi-variant coverage on P0/P1 batches."""
+    errors: list[str] = []
+    if len(cards) >= min_batch:
+        non_fill = 0
+        multi_cloze = 0
+        with_variants = 0
+        for c in cards:
+            ctype = str(c.get("type") or "")
+            extra = _parse_extra_dict(c)
+            if _extract_variant_entries(extra):
+                with_variants += 1
+            if ctype != "fill":
+                non_fill += 1
+            else:
+                if len(CLOZE_RE.findall(str(c.get("question") or ""))) >= 2:
+                    multi_cloze += 1
+                    if extra.get("cloze_mode") == "random_one":
+                        with_variants += 1
+        if non_fill == 0 and multi_cloze == 0 and with_variants == 0:
+            errors.append(
+                f"CARD MONOCULTURE: batch has {len(cards)} cards and 100% are single-cloze 'fill' "
+                f"with 0 variants, 0 multi-cloze, and 0 qa/choice/occlusion/mindmap cards! "
+                f"Add extra.variants, cloze_mode='random_one', contrast qa, or choice cards "
+                f"(or pass --allow-monoculture for legacy batches)."
+            )
+
+    # Priority-aware multi-variant guard for modern tagged batches (>= 8 priority-tagged cards)
+    core_cards = [c for c in cards if _card_priority_tier(c) in {"p0_misconception", "p1_exam_core"}]
+    if len(core_cards) >= 8:
+        multi_core = [c for c in core_cards if _card_variant_count(c) >= 2]
+        ratio = len(multi_core) / len(core_cards)
+        if ratio < 0.80:
+            lacking = [str(c.get("id") or "?") for c in core_cards if _card_variant_count(c) < 2]
+            errors.append(
+                f"LOW MULTI-VARIANT COVERAGE: only {len(multi_core)}/{len(core_cards)} ({ratio*100:.0f}%) "
+                f"P0/P1 cards have >=2 retrieval variants (minimum 80%); single-stem cards: {', '.join(lacking[:8])}."
+            )
+        for c in core_cards:
+            if _card_priority_tier(c) == "p0_misconception":
+                vc = _card_variant_count(c)
+                if vc < 3:
+                    errors.append(
+                        f"WEAK P0 VARIANT COUNT [{c.get('id')}]: P0 misconception card has only {vc} "
+                        f"retrieval combination(s) (minimum 3 via extra.variants and/or random_one multi-cloze)."
+                    )
+    return errors
 
 
 def check_card_principles(cards: list[dict]) -> list[str]:

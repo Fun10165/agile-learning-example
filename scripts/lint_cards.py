@@ -234,7 +234,9 @@ def _lint_fill_card(
         elif cloze_mode == "random_one":
             variants = extra.get("variants")
             variant_has_multi = isinstance(variants, list) and any(
-                isinstance(v, str) and len(_CLOZE_RE.findall(v)) >= 2 for v in variants
+                isinstance((v.get("question") if isinstance(v, dict) else v), str)
+                and len(_CLOZE_RE.findall(v.get("question") if isinstance(v, dict) else v)) >= 2
+                for v in variants
             )
             if len(tokens) < 2 and not variant_has_multi:
                 issues.append(
@@ -247,10 +249,11 @@ def _lint_fill_card(
     variants = extra.get("variants")
     if isinstance(variants, list):
         for v_idx, variant in enumerate(variants, start=1):
-            if not isinstance(variant, str) or not variant.strip():
-                issues.append(LintIssue(card_id, "fill-variant-empty", f"填空变体 {v_idx} 必须是非空字符串。"))
+            v_q = variant.get("question") if isinstance(variant, dict) else variant
+            if not isinstance(v_q, str) or not v_q.strip():
+                issues.append(LintIssue(card_id, "fill-variant-empty", f"填空变体 {v_idx} 必须提供非空 question 字符串。"))
                 continue
-            _, v_issues = _lint_cloze_text(card_id, variant, f"填空变体 {v_idx}")
+            _, v_issues = _lint_cloze_text(card_id, v_q, f"填空变体 {v_idx}")
             issues.extend(v_issues)
     return issues
 
@@ -427,28 +430,66 @@ def lint_cards(cards: Sequence[dict[str, Any]], *, allow_long: bool = False) -> 
         variants = extra.get("variants")
         if variants is not None:
             if not isinstance(variants, list):
-                issues.append(LintIssue(card_id, "variants-type", "extra.variants 必须是字符串数组。"))
-            elif not allow_long:
+                issues.append(LintIssue(card_id, "variants-type", "extra.variants 必须是字符串或变体对象数组。"))
+            else:
                 for v_idx, variant in enumerate(variants, start=1):
-                    v_text = str(variant or "").strip()
-                    v_visible = _visible_cloze_question(v_text) if card_type == "fill" else v_text
-                    v_max = (
-                        MAX_CHAINED_FILL_CHARS
-                        if (
-                            card_type == "fill"
-                            and (_is_p1_consolidation(card, extra) or is_random_one_fill)
-                            and len(_CLOZE_RE.findall(v_text)) >= 2
+                    if isinstance(variant, str):
+                        v_text = variant.strip()
+                        v_ans_raw = ""
+                        v_opts_raw: Any = None
+                    elif isinstance(variant, dict):
+                        v_text = str(variant.get("question") or "").strip()
+                        v_ans_raw = str(variant.get("answer") or "").strip()
+                        v_opts_raw = variant.get("options")
+                    else:
+                        issues.append(
+                            LintIssue(card_id, "variants-item-type", f"变体 {v_idx} 必须是字符串或包含 question 的对象。")
                         )
-                        else MAX_QUESTION_CHARS
-                    )
-                    v_len = _effective_len(v_visible)
-                    if v_len > v_max:
+                        continue
+                    if not v_text:
+                        issues.append(LintIssue(card_id, "variant-empty", f"变体 {v_idx} 缺少非空 question。"))
+                        continue
+                    if v_ans_raw and _UNSAFE_HTML_RE.search(v_ans_raw):
+                        issues.append(LintIssue(card_id, "variant-answer-unsafe-html", f"变体 {v_idx} answer 包含可执行 HTML/脚本。"))
+                    if not allow_long:
+                        v_visible = _visible_cloze_question(v_text) if card_type == "fill" else v_text
+                        v_max = (
+                            MAX_CHAINED_FILL_CHARS
+                            if (
+                                card_type == "fill"
+                                and (_is_p1_consolidation(card, extra) or is_random_one_fill)
+                                and len(_CLOZE_RE.findall(v_text)) >= 2
+                            )
+                            else MAX_QUESTION_CHARS
+                        )
+                        v_len = _effective_len(v_visible)
+                        if v_len > v_max:
+                            issues.append(
+                                LintIssue(
+                                    card_id,
+                                    "variant-length",
+                                    f"变体 {v_idx} 长度 {v_len} 字（不含空格与公式）超过 {v_max} 字。",
+                                )
+                            )
+                    if card_type == "qa" and v_ans_raw and not allow_long and _effective_len(v_ans_raw) > MAX_QA_ANSWER_CHARS:
                         issues.append(
                             LintIssue(
                                 card_id,
-                                "variant-length",
-                                f"变体 {v_idx} 长度 {v_len} 字（不含空格与公式）超过 {v_max} 字。",
+                                "variant-qa-answer-length",
+                                f"变体 {v_idx} QA 答案长度 {_effective_len(v_ans_raw)} 字超过 {MAX_QA_ANSWER_CHARS} 字。",
                             )
+                        )
+                    if card_type == "choice" and (v_opts_raw is not None or v_ans_raw):
+                        v_opts = (
+                            [str(x).strip() for x in v_opts_raw if str(x).strip()]
+                            if isinstance(v_opts_raw, list)
+                            else _split_items(v_opts_raw)
+                            if v_opts_raw is not None
+                            else _split_items(card.get("options"))
+                        )
+                        v_ans = _split_items(v_ans_raw) if v_ans_raw else _split_items(raw_answer)
+                        issues.extend(
+                            _lint_choice_card(f"{card_id}#v{v_idx}", v_text, v_opts, v_ans, allow_long)
                         )
 
         if card_type == "choice":

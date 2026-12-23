@@ -325,6 +325,81 @@ class TestLintCoverage(unittest.TestCase):
         self.assertEqual(errs_pass, [])
         self.assertEqual(res[0]["p0_cards"], ["Q1"])
 
+    def test_priority_batch_multi_variant_and_p0_floor_gates(self) -> None:
+        # 8 priority-tagged cards: 1 P0 (only 2 combos) + 7 P1 (only 4 multi-variant -> 62.5% < 80%)
+        batch = [
+            {
+                "id": "P0-1",
+                "type": "qa",
+                "question": "[OS] P0 主干",
+                "answer": "答",
+                "tags": ["priority::p0_misconception"],
+                "extra": {"variants": ["[OS] P0 变体1"]},
+            }
+        ]
+        for i in range(1, 8):
+            card = {
+                "id": f"P1-{i}",
+                "type": "qa",
+                "question": f"[OS] P1 题 {i}",
+                "answer": "答",
+                "tags": ["priority::p1_exam_core"],
+            }
+            if i <= 4:
+                card["extra"] = {"variants": [f"[OS] P1 变体 {i}"]}
+            batch.append(card)
+        errs = lint_coverage.check_batch_diversity(batch)
+        self.assertTrue(any("LOW MULTI-VARIANT COVERAGE" in e for e in errs))
+        self.assertTrue(any("WEAK P0 VARIANT COUNT" in e for e in errs))
+
+        # Upgrade P0 to 3 combos and 2 more P1 cards to multi-variant (7/8 = 87.5% >= 80%) -> passes
+        batch[0]["extra"]["variants"].append("[OS] P0 变体2")
+        batch[5]["extra"] = {"variants": ["[OS] P1 变体 5"]}
+        batch[6]["extra"] = {"variants": ["[OS] P1 变体 6"]}
+        self.assertEqual(lint_coverage.check_batch_diversity(batch), [])
+
+        # Combinatorial fill: 2 stems x 2 clozes with random_one == 4 combos
+        combo_fill = {
+            "id": "F-COMBO",
+            "type": "fill",
+            "question": "[OS] {{c1::A}} 到 {{c2::B}}",
+            "answer": "A || B",
+            "extra": {"cloze_mode": "random_one", "variants": ["[OS] {{c1::B}} 来自 {{c2::A}}"]},
+        }
+        self.assertEqual(lint_coverage._card_variant_count(combo_fill), 4)
+
+        # Structured multi-answer variants on QA & Choice
+        import lint_cards
+
+        struct_qa = {
+            "id": "Q-STRUCT",
+            "type": "qa",
+            "question": "[OS] 主干问法",
+            "answer": "主干答案",
+            "extra": {
+                "variants": [
+                    {"question": "[OS] 反向问法", "answer": "专属反向答案", "notes": "专属解析"},
+                ]
+            },
+        }
+        self.assertEqual(lint_cards.lint_cards([struct_qa]), [])
+        self.assertEqual(lint_coverage._card_variant_count(struct_qa), 2)
+        self.assertIn("专属反向答案", lint_coverage._card_testable_text(struct_qa))
+
+        struct_ch_bad = {
+            "id": "C-STRUCT",
+            "type": "choice",
+            "question": "[OS] 主干单选",
+            "options": "A||B",
+            "answer": "1",
+            "extra": {
+                "variants": [
+                    {"question": "[OS] 变体单选", "options": ["X", "Y"], "answer": "9"},
+                ]
+            },
+        }
+        self.assertTrue(any(i.rule == "choice-answer-range" for i in lint_cards.lint_cards([struct_ch_bad])))
+
     def test_anki_audit_reads_mistake_notes_and_attempts_log(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             db = Path(td) / "collection.anki2"
