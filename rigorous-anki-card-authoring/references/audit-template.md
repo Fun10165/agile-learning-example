@@ -3,7 +3,7 @@
 ```text
 Card <ID or planning label>
 - Type:
-- Importance + reason:
+- Priority tier (`P0-纠偏` / `P1-必考核心` / `P2-完整并集` / `P3-拓展视野`) + reason:
 - Prompt/cloze/options:
 - Expected answer:
 - Explanation/grounding (source + time marker when required):

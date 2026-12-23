@@ -36,6 +36,12 @@ MATH_SPAN_RE = re.compile(r"(?<!\$)\$(?!\$)([^$\n]+?)(?<!\$)\$(?!\$)")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 DOMAIN_PREFIX_RE = re.compile(r"^\[[^\[\]]+\]")
 CORE_TOKEN_RE = re.compile(r"[\u4e00-\u9fff]{2,}|[A-Za-z][A-Za-z0-9_]{2,}")
+VALID_PRIORITIES = (
+    "p0_misconception",
+    "p1_exam_core",
+    "p2_union",
+    "p3_extension",
+)
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 SESSION_REF_RE = re.compile(r"^[a-z]{2,12}:[0-9a-fA-F-]{8,64}#\d+$")
 
@@ -113,6 +119,12 @@ def validate_glossary(glossary: dict) -> tuple[dict[str, dict], set[str], list[s
         bidir = c.get("bidirectional")
         if bidir is not None and not isinstance(bidir, bool):
             errors.append(f"concept '{cid}'.bidirectional must be a boolean")
+        prio = c.get("priority")
+        if prio is not None:
+            if prio not in VALID_PRIORITIES:
+                errors.append(f"concept '{cid}'.priority must be one of {list(VALID_PRIORITIES)}, got {prio!r}")
+            elif prio in {"p0_misconception", "p1_exam_core"} and not c.get("must_test"):
+                errors.append(f"concept '{cid}' has priority={prio!r} so must_test MUST be true")
 
     deferred_terms: set[str] = set()
     for item in glossary.get("deferred", []):
@@ -352,7 +364,99 @@ def check_cards_coverage(
                 f"(add a reverse card, extra.variants, or multi-cloze / cloze_mode='random_one')!"
             )
 
+    # Gate 8: p0_misconception concepts must be escalated with explicit priority tag and multi-angle/contrast check
+    for concept_id, concept in cmap.items():
+        if concept.get("priority") != "p0_misconception":
+            continue
+        cids = covered_by.get(concept_id, [])
+        has_p0_tag = any(
+            "priority::p0_misconception" in (card_by_id[cid].get("tags") or [])
+            or _parse_extra_dict(card_by_id[cid]).get("priority") == "p0_misconception"
+            for cid in cids
+            if cid in card_by_id
+        )
+        if not has_p0_tag:
+            errors.append(
+                f"MISSING P0 ESCALATION TAG: misconception concept '{concept_id}' must have >=1 covering card "
+                f"tagged 'priority::p0_misconception' (or extra.priority='p0_misconception')!"
+            )
+
     return covered_by, errors
+
+
+def check_misconceptions_coverage(
+    misconceptions_payload: dict | list,
+    cmap: dict[str, dict],
+    cards: list[dict],
+    covered_by: dict[str, list[str]],
+) -> tuple[list[dict], list[str]]:
+    """Enforce that every recorded misconception is escalated to p0_misconception and covered by >=1 P0 card."""
+    errors: list[str] = []
+    entries = (
+        misconceptions_payload.get("entries", [])
+        if isinstance(misconceptions_payload, dict)
+        else misconceptions_payload
+        if isinstance(misconceptions_payload, list)
+        else []
+    )
+    card_by_id = {str(c.get("id") or ""): c for c in cards}
+    results: list[dict] = []
+
+    for idx, item in enumerate(entries):
+        if not isinstance(item, dict):
+            errors.append(f"misconceptions[{idx}] must be an object")
+            continue
+        mid = str(item.get("id") or f"M#{idx+1}")
+        cid = str(item.get("concept_id") or "").strip()
+        if not cid or cid not in cmap:
+            errors.append(
+                f"MISCONCEPTION UNLINKED [{mid}]: concept_id={cid!r} is missing from glossary.json!"
+            )
+            continue
+        concept = cmap[cid]
+        if concept.get("priority") != "p0_misconception" or not concept.get("must_test"):
+            errors.append(
+                f"MISCONCEPTION NOT ESCALATED [{mid}]: concept '{cid}' in glossary must have "
+                f"priority='p0_misconception' and must_test=true!"
+            )
+        covering = sorted(set(covered_by.get(cid, [])))
+        p0_cards = [
+            card_id
+            for card_id in covering
+            if card_id in card_by_id
+            and (
+                "priority::p0_misconception" in (card_by_id[card_id].get("tags") or [])
+                or _parse_extra_dict(card_by_id[card_id]).get("priority") == "p0_misconception"
+            )
+        ]
+        if not p0_cards:
+            errors.append(
+                f"UNCOVERED MISCONCEPTION [{mid}]: concept '{cid}' has 0 cards tagged 'priority::p0_misconception'!"
+            )
+        has_multi = any(_card_has_multi_angle(card_by_id[x]) for x in p0_cards if x in card_by_id)
+        if len(covering) < 2 and not has_multi:
+            errors.append(
+                f"WEAK MISCONCEPTION GUARD [{mid}]: concept '{cid}' needs >=2 cards or a variant/multi-cloze P0 card to prevent relapse!"
+            )
+        results.append({"id": mid, "concept_id": cid, "p0_cards": p0_cards, "all_cards": covering})
+
+    return results, errors
+
+
+def build_priority_summary(cmap: dict[str, dict], covered_by: dict[str, list[str]]) -> dict[str, dict]:
+    summary: dict[str, dict] = {}
+    for tier in VALID_PRIORITIES:
+        items = [cid for cid, c in cmap.items() if c.get("priority") == tier]
+        if not items:
+            continue
+        covered = [cid for cid in items if covered_by.get(cid)]
+        summary[tier] = {
+            "total": len(items),
+            "covered": len(covered),
+            "coverage_pct": round(100.0 * len(covered) / len(items), 1),
+            "uncovered": [cid for cid in items if not covered_by.get(cid)],
+        }
+    return summary
 
 
 def check_text_fence(
@@ -489,12 +593,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--glossary", type=Path, required=True)
     parser.add_argument("--cards", type=Path, required=True)
+    parser.add_argument("--misconceptions", type=Path, default=None, help="Optional misconceptions.json ledger")
     parser.add_argument("--coverage-map", type=Path, default=None)
     parser.add_argument("--workspace-root", type=Path, default=Path.cwd())
     parser.add_argument("--pdf-dir", type=Path, action="append", default=None)
     parser.add_argument("--prompt-text", type=str, default="")
     parser.add_argument("--require-source", action="store_true")
     parser.add_argument("--allow-monoculture", action="store_true")
+    parser.add_argument("--summary", action="store_true", help="Print coverage x priority summary table")
     args = parser.parse_args()
 
     glossary = json.loads(args.glossary.read_text(encoding="utf-8"))
@@ -519,6 +625,11 @@ def main() -> int:
     )
     covered_by, cov_errors = check_cards_coverage(cmap, cards, cov_map)
     errors.extend(cov_errors)
+    misc_results: list[dict] = []
+    if args.misconceptions and args.misconceptions.is_file():
+        misc_payload = json.loads(args.misconceptions.read_text(encoding="utf-8"))
+        misc_results, misc_errors = check_misconceptions_coverage(misc_payload, cmap, cards, covered_by)
+        errors.extend(misc_errors)
 
     for c in cards:
         errors.extend(
@@ -553,8 +664,17 @@ def main() -> int:
 
     print(
         f"[OK] lint_coverage passed: {len(cmap)} concepts, {len(cards)} cards, "
-        f"bridges, contrasts, variants, self-leak, CJK-in-math, and acronym fence verified."
+        f"bridges, contrasts, variants, priority escalation, self-leak, CJK-in-math, and acronym fence verified."
     )
+    prio_sum = build_priority_summary(cmap, covered_by)
+    if args.summary and prio_sum:
+        print("\nCoverage x Priority Summary:")
+        for tier, info in prio_sum.items():
+            print(f"  - {tier:<18}: {info['covered']}/{info['total']} ({info['coverage_pct']}%)")
+    if args.summary and misc_results:
+        print("\nMisconception Ledger (P0 Escalation):")
+        for mr in misc_results:
+            print(f"  - [{mr['id']}] {mr['concept_id']} -> P0 cards: {', '.join(mr['p0_cards'])}")
     return 0
 
 

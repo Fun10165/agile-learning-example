@@ -170,6 +170,7 @@ def run_audit(
     min_hard: int = 2,
     min_avg_sec: float = 25.0,
     now_ts: int | None = None,
+    attempts_log: Path | None = None,
 ) -> dict[str, Any]:
     con = sqlite3.connect(f"file:{db_path.resolve()}?mode=ro&immutable=1", uri=True)
     cur = con.cursor()
@@ -221,12 +222,14 @@ def run_audit(
         ctype = parts[1].strip() if len(parts) > 1 else "unknown"
         question = parts[2].strip() if len(parts) > 2 else ""
         answer = parts[4].strip() if len(parts) > 4 else ""
+        notes_field = parts[5].strip() if len(parts) > 5 else ""
         extra = parts[6].strip() if len(parts) > 6 else ""
         notes_map[int(nid)] = {
             "code": card_code,
             "type": ctype,
             "question": question,
             "answer": answer,
+            "notes": notes_field,
             "extra": extra,
             "tags": [t for t in str(tags_str).split() if t],
         }
@@ -258,6 +261,7 @@ def run_audit(
     )
     flagged: list[dict[str, Any]] = []
     parked_cards: list[dict[str, Any]] = []
+    mistake_notes: list[dict[str, Any]] = []
     parked_suspended = 0
     parked_buried = 0
     parked_flagged = 0
@@ -304,6 +308,18 @@ def run_audit(
         mod_iso = format_mod_iso(c["mod"])
         flag_num = c["flag"]
         flag_name = c["flag_name"]
+
+        mistake_lines = re.findall(r"\[错因[^\]]*\][^<\n]+", n.get("notes", ""))
+        if mistake_lines:
+            mistake_notes.append({
+                "card_id": cid,
+                "note_id": c["note_id"],
+                "code": n["code"],
+                "deck": dname,
+                "modified_at": mod_iso,
+                "entries": [ln.strip() for ln in mistake_lines],
+                "question": n["question"][:110],
+            })
 
         parked_status: list[str] = []
         if c["queue"] == -1:
@@ -428,6 +444,40 @@ def run_audit(
         "by_top_deck": by_top_deck,
     }
 
+    attempt_summary: dict[str, Any] = {
+        "log_path": str(attempts_log) if attempts_log else "",
+        "total_attempts": 0,
+        "wrong_or_review": 0,
+        "by_code": {},
+    }
+    if attempts_log is not None and attempts_log.is_file():
+        by_code: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for raw_ln in attempts_log.read_text(encoding="utf-8", errors="ignore").splitlines():
+            raw_ln = raw_ln.strip()
+            if not raw_ln:
+                continue
+            try:
+                rec = json.loads(raw_ln)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(rec, dict):
+                continue
+            rec_deck = str(rec.get("deck") or "")
+            if deck_prefix and rec_deck and rec_deck != deck_prefix and not rec_deck.startswith(f"{deck_prefix}::"):
+                continue
+            attempt_summary["total_attempts"] += 1
+            outcome = str(rec.get("outcome") or "")
+            if outcome in {"wrong", "self"}:
+                attempt_summary["wrong_or_review"] += 1
+            code = str(rec.get("code") or "?")
+            by_code[code].append({
+                "ts": str(rec.get("ts") or "")[:16],
+                "outcome": outcome,
+                "confidence": str(rec.get("confidence") or ""),
+                "items": rec.get("items") or [],
+            })
+        attempt_summary["by_code"] = {k: v[-5:] for k, v in sorted(by_code.items())}
+
     deck_query = f'deck:"{deck_prefix}" ' if deck_prefix else ""
     return {
         "db": str(db_path),
@@ -454,6 +504,8 @@ def run_audit(
         },
         "parked_summary": parked_summary,
         "parked_cards": parked_cards,
+        "mistake_notes": mistake_notes,
+        "attempt_summary": attempt_summary,
         "review_load": review_load,
         "flagged_count": len(flagged),
         "flagged": flagged,
@@ -479,6 +531,7 @@ def main() -> int:
     parser.add_argument("--min-hard", type=int, default=2, help="Flag cards with Hard >= N (default: 2)")
     parser.add_argument("--min-avg-sec", type=float, default=25.0, help="Flag cards with avg answer time >= N s (default: 25)")
     parser.add_argument("--top", type=int, default=25, help="Max cards to print in text mode")
+    parser.add_argument("--attempts-log", type=Path, default=None, help="Optional desktop attempt_history.jsonl path")
     parser.add_argument("--parked-only", action="store_true", help="Show only native parked cards (suspended, buried, flagged)")
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
     args = parser.parse_args()
@@ -491,6 +544,7 @@ def main() -> int:
             min_again=args.min_again,
             min_hard=args.min_hard,
             min_avg_sec=args.min_avg_sec,
+            attempts_log=args.attempts_log,
         )
     except Exception as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
@@ -560,6 +614,16 @@ def main() -> int:
         f"Parked: {ps['total']} (suspended={ps['suspended']}, buried={ps['buried']}, "
         f"flagged={ps['flagged']}) | Flags: {_format_flag_breakdown(ps['flags'])}"
     )
+    if report["mistake_notes"]:
+        print(f"Mistake Notes ([错因] in native notes): {len(report['mistake_notes'])} card(s)")
+        for mn in report["mistake_notes"][:10]:
+            print(f"  - [{mn['code']}] {mn['deck']}: {' ; '.join(mn['entries'])}")
+    att = report["attempt_summary"]
+    if att["total_attempts"] > 0:
+        print(
+            f"Desktop Attempts: {att['total_attempts']} total, "
+            f"{att['wrong_or_review']} wrong/review across {len(att['by_code'])} card(s)"
+        )
     if report["monoculture_decks"]:
         print(
             f"\n[WARN] Single-fill monoculture decks (>=15 cards, 0 variants/multi-cloze): "

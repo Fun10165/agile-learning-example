@@ -84,10 +84,14 @@ Apply every principle to every card. A later principle never excuses violating P
 
 ### 4. Importance
 
-- Assign each planned card an explicit importance level, such as high, medium, or low, with a one-line reason based on usefulness, frequency, risk, prerequisite value, or user goals.
-- Importance controls emphasis and review priority, not whether a necessary card exists.
+- Assign each planned card an explicit 4-tier priority level with a one-line reason:
+  - `P0-纠偏` (`priority::p0_misconception`): highest priority; mandatory whenever Q&A, Feynman restatement, or mother-problem verification exposed a comprehension error (tracked in `misconceptions.json`), and MUST include multi-angle or variant protection to prevent relapse.
+  - `P1-必考核心` (`priority::p1_exam_core`): required exam/core mechanisms; coverage MUST be 100% with zero omissions.
+  - `P2-完整并集` (`priority::p2_union`): secondary completeness items from multi-source union.
+  - `P3-拓展视野` (`priority::p3_extension`): optional extensions; lowest priority.
+- Concepts the learner derived cleanly on first try outside high-illusion traps SHOULD stay lean (minimal checkpoint cards); concepts with recorded misconceptions MUST escalate to `P0-纠偏`.
 - Keep low-priority cards when they close a prerequisite, disambiguate a concept, or make an important chain complete. Do not delete them merely to make the deck look lean.
-- Importance is planning metadata, not a new field in the project's card schema.
+- Priority is conveyed via native Anki tags (`priority::p0_misconception` / `p1_exam_core` / `p2_union` / `p3_extension`) so badges render cross-platform without adding a 10th field to the 9-field card schema.
 
 ### 5. Connectivity
 
@@ -140,7 +144,8 @@ Before any implementation, list:
 - implied prerequisites and motivations;
 - claims needing source/time grounding;
 - likely logical gaps or long implicit reasoning;
-- proposed atomic cards and their importance.
+- proposed atomic cards and their importance;
+- a top-of-draft **Coverage × 4-Tier Priority Summary Table** (showing `P0` misconception ledger clearance, `P1` 100% exam-core coverage, `P2` union coverage, `P3` optional extensions, and explicit exclusion reasons for any `must_test=false` item).
 
 The inventory is a coverage map, not card code. It must make omissions visible.
 
@@ -198,7 +203,7 @@ After explicit approval, map approved content to the existing 9-field contract, 
 
 `id`, `type`, `question`, `options`, `answer`, `notes`, `extra`, `audio`, `occlusion_image`.
 
-For repository work, follow `anki-open-template/skills/anki-open-template/references/card-schema.md` and `anki-open-template/scripts/generate_apkg.py`'s `note()` / `write_deck()` patterns rather than inventing another generator path. Preserve strict JSON requirements where relevant. Before packaging, run `python3 scripts/lint_cards.py <cards.json>` to verify mechanical field, length, cloze, and choice-cue invariants, and validate the generated artifact according to repository guidance.
+For repository work, follow `anki-open-template/skills/anki-open-template/references/card-schema.md` and `anki-open-template/scripts/generate_apkg.py`'s `note()` / `write_deck()` patterns rather than inventing another generator path. Preserve strict JSON requirements where relevant. Before packaging, run `python3 scripts/lint_cards.py <cards.json>` and `python3 scripts/lint_coverage.py --glossary <glossary.json> --cards <cards.json> --misconceptions <misconceptions.json> --summary` (when a glossary/misconception ledger exists) to mechanically enforce 100% `P0` + `P1` coverage and multi-angle misconception protection, and validate the generated artifact according to repository guidance.
 
 Keep planning metadata such as the seven-part audit, concept lists, logic chains, and importance outside the 9-field card schema unless the user explicitly wants selected learner-facing material in `notes`.
 

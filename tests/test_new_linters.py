@@ -223,6 +223,149 @@ class TestLintCoverage(unittest.TestCase):
         mono[0]["extra"] = {"variants": ["[OS] 变体 {{c1::答0}}"]}
         self.assertEqual(lint_coverage.check_batch_diversity(mono), [])
 
+    def test_priority_escalation_gate_and_summary(self) -> None:
+        glossary = {
+            "concepts": [
+                {
+                    "id": "kstack_switch",
+                    "symbol": "k-stack",
+                    "full_name": "Kernel Stack Switch",
+                    "zh_name": "内核栈切换",
+                    "unit": "无",
+                    "definition": "switch() 须将栈指针切到目标进程内核栈",
+                    "must_test": True,
+                    "priority": "p0_misconception",
+                },
+                {
+                    "id": "lde",
+                    "symbol": "LDE",
+                    "full_name": "Limited Direct Execution",
+                    "zh_name": "受限直接执行",
+                    "unit": "无",
+                    "definition": "双特权级加陷阱表与时钟中断协议",
+                    "must_test": True,
+                    "priority": "p1_exam_core",
+                },
+            ]
+        }
+        cmap, _, gerrs = lint_coverage.validate_glossary(glossary)
+        self.assertEqual(gerrs, [])
+
+        cards_no_tag = [
+            {"id": "F1", "type": "fill", "question": "[OS] LDE 中文是 {{c1::受限直接执行}}。", "answer": "受限直接执行"},
+            {"id": "Q1", "type": "qa", "question": "[OS] switch() 漏切内核栈切换 k-stack 会怎样？", "answer": "从旧内核栈弹出旧进程现场。"},
+        ]
+        _, errs = lint_coverage.check_cards_coverage(cmap, cards_no_tag)
+        self.assertTrue(any("MISSING P0 ESCALATION TAG" in e for e in errs))
+
+        cards_no_tag[1]["tags"] = ["priority::p0_misconception"]
+        covered_by, errs2 = lint_coverage.check_cards_coverage(cmap, cards_no_tag)
+        self.assertEqual(errs2, [])
+        ps = lint_coverage.build_priority_summary(cmap, covered_by)
+        self.assertEqual(ps["p0_misconception"]["coverage_pct"], 100.0)
+        self.assertEqual(ps["p1_exam_core"]["coverage_pct"], 100.0)
+
+    def test_misconceptions_ledger_coverage_gate(self) -> None:
+        glossary = {
+            "concepts": [
+                {
+                    "id": "kstack_switch",
+                    "symbol": "k-stack",
+                    "full_name": "Kernel Stack Switch",
+                    "zh_name": "内核栈切换",
+                    "unit": "无",
+                    "definition": "switch() 须将栈指针切到目标进程内核栈",
+                    "must_test": True,
+                    "priority": "p0_misconception",
+                },
+                {
+                    "id": "trap_table",
+                    "symbol": "IDT",
+                    "full_name": "Interrupt Descriptor Table",
+                    "zh_name": "中断描述符表",
+                    "unit": "无",
+                    "definition": "保存异常向量与处理程序入口",
+                    "must_test": True,
+                    "priority": "p1_exam_core",
+                },
+            ]
+        }
+        cmap, _, gerrs = lint_coverage.validate_glossary(glossary)
+        self.assertEqual(gerrs, [])
+
+        # 1. Unlinked or unescalated misconception fails
+        bad_ledger = {
+            "entries": [
+                {"id": "M-1", "concept_id": "missing_id"},
+                {"id": "M-2", "concept_id": "trap_table"},
+            ]
+        }
+        _, errs = lint_coverage.check_misconceptions_coverage(bad_ledger, cmap, [], {"kstack_switch": [], "trap_table": []})
+        self.assertTrue(any("MISCONCEPTION UNLINKED" in e for e in errs))
+        self.assertTrue(any("MISCONCEPTION NOT ESCALATED" in e for e in errs))
+
+        # 2. Single-angle P0 card triggers WEAK MISCONCEPTION GUARD
+        single_p0 = [
+            {
+                "id": "Q1",
+                "type": "qa",
+                "question": "[OS] switch() 漏切 k-stack 会怎样？",
+                "answer": "从旧内核栈弹出旧进程现场。",
+                "tags": ["priority::p0_misconception"],
+            }
+        ]
+        covered_by = {"kstack_switch": ["Q1"], "trap_table": []}
+        ledger_ok = {"entries": [{"id": "M-U01-01", "concept_id": "kstack_switch"}]}
+        _, errs_weak = lint_coverage.check_misconceptions_coverage(ledger_ok, cmap, single_p0, covered_by)
+        self.assertTrue(any("WEAK MISCONCEPTION GUARD" in e for e in errs_weak))
+
+        # 3. Adding extra.variants satisfies multi-angle guard cleanly
+        single_p0[0]["extra"] = {"variants": ["[OS] 反向追踪：为何不切 k-stack 就回到进程 A？"]}
+        res, errs_pass = lint_coverage.check_misconceptions_coverage(ledger_ok, cmap, single_p0, covered_by)
+        self.assertEqual(errs_pass, [])
+        self.assertEqual(res[0]["p0_cards"], ["Q1"])
+
+    def test_anki_audit_reads_mistake_notes_and_attempts_log(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "collection.anki2"
+            con = sqlite3.connect(db)
+            cur = con.cursor()
+            cur.execute("CREATE TABLE col (crt INTEGER)")
+            cur.execute("INSERT INTO col VALUES (1700000000)")
+            cur.execute("CREATE TABLE decks (id INTEGER PRIMARY KEY, name TEXT)")
+            cur.execute("CREATE TABLE notes (id INTEGER PRIMARY KEY, tags TEXT, flds TEXT)")
+            cur.execute(
+                "CREATE TABLE cards (id INTEGER PRIMARY KEY, nid INTEGER, did INTEGER, "
+                "ivl INTEGER, lapses INTEGER, reps INTEGER, queue INTEGER, due INTEGER, type INTEGER, flags INTEGER, mod INTEGER)"
+            )
+            cur.execute("CREATE TABLE revlog (id INTEGER PRIMARY KEY, cid INTEGER, ease INTEGER, time INTEGER)")
+            cur.execute("INSERT INTO decks VALUES (1, 'OS::u01')")
+            flds = "\x1f".join([
+                "F-01", "fill", "[OS] 测试 {{c1::FIN}}", "", "FIN",
+                "原解析<br>[错因 12-23] 写成了报文", "",
+            ])
+            cur.execute("INSERT INTO notes VALUES (10, '', ?)", (flds,))
+            cur.execute("INSERT INTO cards VALUES (100, 10, 1, 1, 1, 2, 2, 1, 2, 0, 1700000100)")
+            con.commit()
+            con.close()
+
+            att = Path(td) / "attempt_history.jsonl"
+            att.write_text(
+                json.dumps({
+                    "ts": "2026-12-23T05:10:00Z",
+                    "code": "F-01",
+                    "deck": "OS::u01",
+                    "outcome": "wrong",
+                    "items": [{"user": "报文", "expected": "FIN", "status": "wrong"}],
+                }, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            report = anki_leech_audit.run_audit(db, "OS", attempts_log=att)
+            self.assertEqual(len(report["mistake_notes"]), 1)
+            self.assertIn("[错因 12-23] 写成了报文", report["mistake_notes"][0]["entries"][0])
+            self.assertEqual(report["attempt_summary"]["total_attempts"], 1)
+            self.assertEqual(report["attempt_summary"]["wrong_or_review"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
