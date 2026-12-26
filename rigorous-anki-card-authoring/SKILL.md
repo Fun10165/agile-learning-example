@@ -34,7 +34,7 @@ Never plan many sections or a very large card batch at once. Select one natural 
 
 - 选哪个版本制卡，等于选择要长期记住的深度。不太重要的主题：笔记只做到 `v0`，卡片只覆盖 `v0` 的核心想法与它的动机；重要的主题：在里程碑版本或当前版本上制卡。
 - 卡片的挑选沿用模型自己的「抽象优先」纪律：给承载机制的元素制卡（判定规则、机制、边界与失效、关键术语、动机链的衔接）；模型自己排除掉的东西（实现间的偶然差异、业务化细节）不制卡。卡组是模型的检查点，不必逐项复刻模型。
-- **原型期术语校准结果 MUST 纳入制卡候选**：若原型搭建阶段积累并集中校准了一批「学习者的非规范/直觉表述 ↔ 领域标准术语」或「易混术语边界」（例如「改晶振频率」与「位同步相位校准」、「码元周期 $T_s$」与「比特时间 $T_b$」），领域语言本身既是后续推理与读文献/考试的硬门槛，也天然契合 Anki 间隔重复。导致概念混用或歧义的关键术语对，按原则 7 做精准辨析或双向原子卡；同阶段刚校准的一小组关联标准术语，可按单卡负荷做成紧凑的串联巩固卡或分拆为极简挖空卡。
+- **原型期术语校准结果 MUST 纳入制卡候选**。先筛选，再决定是否制卡。会妨碍推理、读题或阅读文献的易混术语对（如「改晶振频率」与「位同步相位校准」、码元周期 $T_s$ 与比特时间 $T_b$）可做辨析卡；只有两个方向都需要独立回忆时才做双向卡。同组术语可在解释中串联，每次只考一个判断。
 - 旧的「覆盖」口径在联动场景下换参照物：覆盖的对象是该版模型里承载机制的元素，不再是一份外部文本里的每个事实；「不为数量牺牲覆盖」在新口径内继续成立。
 
 ### 版本演进的卡组维护
@@ -56,19 +56,18 @@ Apply every principle to every card. A later principle never excuses violating P
 ### 1. Context independence
 
 - A card must remain understandable when shown alone, out of source order and without neighboring cards.
-- Qualify ambiguous abbreviations, symbols, pronouns, and generic nouns with a compact domain label or full name, for example `[TCP 拥塞控制]` rather than an isolated "窗口".
-- Include only the minimum context needed to identify the intended domain and task.
-- Phrase the prompt so a knowledgeable reviewer can judge the answer uniquely. Eliminate hidden assumptions, multiple defensible interpretations, and answers whose required granularity is unclear.
+- Keep a compact domain label in the source prompt and each independently displayed variant, e.g. `[TCP 拥塞控制]` for an ambiguous “窗口”. Omit administrative detail from the sentence; retain every condition needed to grade the card alone.
+- Name the observable action and relevant actor with already taught terms. Avoid private stage names such as “the second save”. If both an abstract operation and a machine instruction would fit, specify the model and which level to recall. A knowledgeable reviewer must be able to identify one unambiguous grading target.
 - Make time, version, jurisdiction, model, or source scope explicit whenever it changes the answer.
 
 ### 2. Minimum information
 
-- Test one retrievable fact or one indivisible reasoning step per card. In particular, each QA card asks for one fact and expects one short answer.
-- Do not ask for a multi-item list merely because the source presents an enumeration. Split it into one card per item, using that item's distinctive role, trigger, contrast, consequence, or example as the cue.
+- Test one retrievable fact or one indivisible reasoning step per card. Each QA card asks for one fact and expects one short answer. If a learner could get one part right and another wrong, separate those judgments **before** deciding which deserve cards.
+- Never turn an enumeration into either a list to recite or an automatic card per line. For each retained item, use its distinctive role, trigger, contrast, consequence, or example as the cue.
 - Keep prompts and expected answers short. Put optional explanation outside the tested answer.
 - Use the user's explicitly preferred language; otherwise follow the language used by the user or source. For Chinese users or source material, write concise, natural Chinese instead of unnecessary English labels, boilerplate, or verbose translated prose.
 - Preserve canonical technical English, code, and symbols. Introduce an English term once in parentheses only when it improves precision or future recognition; do not make every term bilingual.
-- Optimize learner-visible text for fast mobile review: keep fronts, answers, and notes compact, and avoid needless line breaks, stacked fragments, or layout-driven repetition.
+- Keep fronts, answers and notes compact on mobile. Prefer the shortest readable form: a plain question for one fact, one hidden table cell for a contrast, short lines with one missing action for a sequence, or a marked instant for a concurrent trace. Avoid needless line breaks and repeated labels. Use only layouts supported by the target deck.
 - Split multi-clause and multi-fact answers. If an answer contains "and", a semicolon, several bullets, or several independent grading units, assume it needs splitting unless those parts form one indivisible relation.
 - Prefer an image or image occlusion when spatial, visual, anatomical, diagrammatic, or appearance-based recognition is the actual learning objective.
 - Avoid true/false framing: it encourages recognition and guessing rather than precise recall.
@@ -85,12 +84,12 @@ Apply every principle to every card. A later principle never excuses violating P
 ### 4. Importance
 
 - Assign each planned card an explicit 4-tier priority level with a one-line reason:
-  - `P0-纠偏` (`priority::p0_misconception`): highest priority; mandatory whenever Q&A, Feynman restatement, or mother-problem verification exposed a comprehension error (tracked in `misconceptions.json`), and MUST include multi-angle or variant protection to prevent relapse.
+  - `P0-纠偏` (`priority::p0_misconception`): a confirmed misunderstanding, including a wrong rule exposed on the very first independent attempt. No recurrence required. Link the specific error and protect against relapse with distinct retrieval cues. A guess, ambiguous wording, typo, or hint alone does not establish a misconception.
   - `P1-必考核心` (`priority::p1_exam_core`): required exam/core mechanisms; coverage MUST be 100% with zero omissions.
   - `P2-完整并集` (`priority::p2_union`): secondary completeness items from multi-source union.
   - `P3-拓展视野` (`priority::p3_extension`): optional extensions; lowest priority.
-- Concepts the learner derived cleanly on first try outside high-illusion traps SHOULD stay lean (minimal checkpoint cards); concepts with recorded misconceptions MUST escalate to `P0-纠偏`.
-- Keep low-priority cards when they close a prerequisite, disambiguate a concept, or make an important chain complete. Do not delete them merely to make the deck look lean.
+- Cover **every** confirmed `P0` and required `P1` judgment. If both apply, use `P0` and retain the exam-coverage link. Evidence of the same mistake in multiple exercises does not justify duplicate cards.
+- Keep first-pass independent successes lean. Include a lower-priority target only for a specific lasting need, such as a missing prerequisite, a consequential distinction or a gap in the reasoning. Screen candidates in §2 of the section workflow.
 - Priority is conveyed via native Anki tags (`priority::p0_misconception` / `p1_exam_core` / `p2_union` / `p3_extension`) so badges render cross-platform without adding a 10th field to the 9-field card schema.
 - **Learning-order invariant**: priority controls visual badges, `P0` relapse protection, and filtered review—NEVER the default card sequence. Cards in a section MUST be ordered strictly along the prerequisite/logical learning flow so new cards build a coherent mental model before hitting `P0` pitfalls.
 
@@ -98,7 +97,7 @@ Apply every principle to every card. A later principle never excuses violating P
 
 - Connect each target to its prerequisites and motivation: what must already be known, why the fact matters, and where it is used.
 - State the logic chain for every card. A useful shape is `prerequisite → cue/condition → inference or relation → target answer → consequence/use`.
-- Inspect adjacent chains for gaps. If a learner must silently supply a concept or a nontrivial inference, add a concise explanation or an atomic prerequisite/bridge card.
+- Inspect adjacent chains for gaps. Do not use a term before it is defined; if a learner must silently supply a concept or a nontrivial inference, add a concise explanation or an atomic prerequisite/bridge card.
 - Prefer cards that create meaningful retrieval paths rather than isolated trivia, while keeping each card independently understandable and atomic.
 
 ### 6. Cloze preference
@@ -110,13 +109,12 @@ Apply every principle to every card. A later principle never excuses violating P
 
 ### 7. Controlled redundancy
 
-- Add redundancy only when it creates a distinct retrieval route: reversible translation, a second semantic formulation, a contrast, or a separate reasoning cue/step.
-- Put each direction or formulation on its own atomic, context-independent card; do not combine both directions or several reasoning steps into one answer.
+- Add a variant only if it changes how the learner retrieves the **same** judgment (e.g. infer a consequence from a condition, then diagnose that condition from its consequence). Each presentation must stand alone and have one grading target. Use separate cards when the directions need independent scheduling.
 - For reversible translation, test both `A → B` and `B → A` only when both directions matter and each has a unique answer.
 - For reasoning, separate cues and intermediate steps when they are independently useful or too long to remain implicit.
-- Do not create cosmetic paraphrases with the same cue, duplicate facts without a retrieval purpose, or redundancy that violates Principles 1-2.
-- Prevent single-cloze monoculture and single-stem rigidity: combine atomic clozes with contrast QA/choice cards, reversible pairs, structured `extra.variants` (`{ question, answer?, options?, notes? }` so variants test genuinely distinct retrieval routes rather than hollow paraphrasing), and SuperMemo-style `extra.cloze_mode: "random_one"`. On priority-tagged batches (`>= 8` `P0`/`P1` cards), at least 80% of `P0`/`P1` cards MUST carry `>= 2` retrieval variants, and every `P0` card MUST carry `>= 3` retrieval combinations (mechanically enforced by `lint_coverage.py`).
+- Prevent single-cloze monoculture and single-stem rigidity: combine atomic clozes with contrast QA/choice cards, reversible pairs, structured `extra.variants` (`{ question, answer?, options?, notes? }` so variants test genuinely distinct retrieval routes rather than hollow paraphrasing), and SuperMemo-style `extra.cloze_mode: "random_one"`. On priority-tagged batches (`>= 8` `P0`/`P1` cards), at least 80% of `P0`/`P1` cards MUST carry `>= 2` retrieval variants, and every `P0` card MUST carry `>= 3` retrieval combinations (mechanically enforced by `lint_coverage.py`). Meeting these floors never replaces independent re-verification of understanding.
 - **FSRS single-memory-trace boundary (anti-stuffing rule)**: because Anki/FSRS tracks only ONE stability per card, ALL variants inside one note MUST probe the **same single underlying fact, causal chain, or contrast pair** (different angles, concrete instances, or reverse cues of one memory trace). NEVER stuff an independent sub-fact, separate branch, or separate prerequisite into `extra.variants` where passing Variant A could silently starve and decay Variant B—split independent facts into their own atomic cards.
+- **Threshold conflict gate**: when required thresholds (variant floors, 100% `P0`/`P1` coverage, or a priority gate) cannot be satisfied together with standalone context, single-objective wording, or the single-memory-trace boundary, block the batch and report the conflict explicitly. Do not fabricate variants, lower a floor, or downgrade a priority tier.
 - Run `anki_leech_audit.py` periodically on active decks; redesign leech or high-friction cards (`buried`, `Again >= 2`, or slow recall) by fixing the underlying comprehension gap first, then splitting or rewriting with concrete cues.
 
 ## Choice-card and distractor quality
@@ -139,6 +137,14 @@ Choose one source section with a coherent objective. State its boundaries and de
 
 ### 2. Build a textual inventory
 
+Inventory the whole section, then make the following decisions **before** writing prompts. Use the existing coverage table; no extra learner form is needed.
+
+1. **Identify the judgment.** State the condition and the one conclusion the learner must recover. For a correction, identify the first wrong premise and its trigger. If a bad explanation or an ambiguous question caused the failure, repair it and verify understanding before treating the result as learner evidence. In a guided unit, wait for the required independent check before drafting.
+2. **Check what exists.** Compare candidates with each other and with available cards, including variants. Same conditions and same judgment: reuse one adequate card or propose revising it in place. Link repeat failures to it. If the old deck is unavailable, say what remains unchecked; never claim a match, a clean deck or verified coverage. Planning does not authorize deleting notes or resetting review history.
+3. **Choose the medium.** Keep whole models and reconstructible derivations in notes; keep long computations and complete problem traces in practice. Extract the required or demonstrably fragile judgments. For example, when a producer waits for space while holding the lock a consumer needs to free space, test the circular dependency once, not each line of code. Neither notes nor practice substitute for required cards.
+4. **Account for coverage.** For each candidate, identify the existing card to reuse, the revision or new card to audit, or the reason to omit it. Each required judgment must be directly tested by a verified card or a complete proposed draft. A mention in notes, an unresolved review, or a generic topic match cannot count. Distinguish proposed coverage from what is already in the deck.
+5. **Stop if nothing needs changing.** If verified existing cards cover every required judgment and no other candidate merits a change, show the coverage evidence and stop. Do not draft filler, request packaging approval, or touch the deck.
+
 Before any implementation, list:
 
 - the section's learning objectives;
@@ -147,7 +153,7 @@ Before any implementation, list:
 - claims needing source/time grounding;
 - likely logical gaps or long implicit reasoning;
 - proposed atomic cards and their importance;
-- a top-of-draft **Coverage × 4-Tier Priority Summary Table** (showing `P0` misconception ledger clearance, `P1` 100% exam-core coverage, `P2` union coverage, `P3` optional extensions, and explicit exclusion reasons for any `must_test=false` item).
+- a top-of-draft **Coverage × 4-Tier Priority Summary Table** (showing `P0` misconception ledger clearance, `P1` 100% exam-core coverage, `P2` union coverage, `P3` optional extensions, and explicit exclusion reasons for any `must_test=false` or screened-out item).
 
 The inventory is a coverage map, not card code. It must make omissions visible.
 
@@ -163,7 +169,7 @@ Immediately after **each** card, output:
 
 Follow the exact output template verbatim in [references/audit-template.md](./references/audit-template.md).
 
-Mark every principle and each of its sub-rules explicitly as `符合` or `不符合`, then give detailed card-specific evidence; a bare pass label is never enough. Do not summarize concepts once for the batch; list them after every card.
+Mark every principle and each sub-rule explicitly as `符合` or `不符合`, with detailed card-specific evidence. List concepts after every card. Under check 7, identify the new retrieval cue contributed by **each** variant. Mere rewording fails: remove it and recheck the section against the original thresholds.
 
 ### 5. Self-iterate to compliance
 
@@ -172,13 +178,14 @@ Compare the inventory with all per-card concept lists and logic chains. Detect:
 - unexplained or ambiguously scoped concepts;
 - inventory concepts with no justified coverage;
 - missing prerequisites or motivation;
-- hidden multi-fact answers and un-split enumerations;
+- hidden multi-fact answers, un-split enumerations, and parts that can fail independently;
 - missing, important, or overly long implicit reasoning;
 - unsupported or time-sensitive claims;
-- redundant cards without distinct retrieval routes;
+- duplicates among existing cards and drafts, including variants without distinct retrieval cues;
+- low-value items that should remain in notes or practice;
 - clozes or distractors that leak the answer.
 
-Revise cards, add explanations, or add atomic prerequisite/bridge cards. Then regenerate the affected per-card audits. Repeat until the plan is internally compliant; never present a known violation as something the user must discover.
+Revise cards, add explanations, or add necessary atomic prerequisite/bridge cards. Regenerate the affected per-card audits. Repeat until compliant or report the blocking conflict under Principle 7. Never leave a known violation for the learner to discover.
 
 ### 6. Run a hostile audit
 
@@ -186,12 +193,13 @@ After the ordinary audit passes, review the whole section while deliberately ass
 
 - What context would disappear if this card were shuffled into another deck?
 - Can two knowledgeable graders disagree about the expected answer?
-- Does any prompt or answer test more than one fact, list, or inference step?
-- Does the learner-visible language match the user's preference/source, and can the card be scanned quickly on mobile without needless English, verbosity, or fragmented line breaks?
+- Can the learner answer one part correctly while forgetting another independently graded fact or step?
+- Does the learner-visible language match the user's preference/source, and can the card be scanned quickly on mobile without dense paragraphs, needless English, verbosity, or fragmented line breaks?
+- Would removing a variant lose a distinct way of retrieving the same judgment?
 - Is any word, symbol, distractor, or explanatory concept used without qualification or prerequisite support?
 - Does a learner need to make an unstated, important, or long inference?
 - Is the motivation or downstream use missing from the chain?
-- Does every inventory item have explicit coverage or a stated reason for exclusion?
+- Which exact card tests each mandatory item? Could any proposed reuse, omitted item, or mention in notes have inflated coverage? Is every exclusion justified?
 
 Report concrete attacks and corrections. If a correction changes a card, update that card and its full audit, then rerun the hostile audit. "No issues" is acceptable only after showing what was attacked.
 
@@ -214,6 +222,6 @@ Keep planning metadata such as the seven-part audit, concept lists, logic chains
 - A section is not ready for approval until every card has a complete draft, detailed 1-7 audit, exhaustive concept list, logic chain, and any choice distractor audit.
 - A section is not ready for implementation until both the ordinary self-audit and hostile audit pass and the user explicitly confirms it.
 - Approval for one section never authorizes later sections.
-- Do not trade coverage for a smaller count; add necessary low-priority prerequisite or bridge cards while keeping every card atomic.
+- Retain all mandatory coverage and necessary prerequisite or bridge cards. Resolve every conflict identified under Principle 7 before approval.
 - When the user explicitly wants fast, lightweight card creation without this full audit-and-confirmation workflow, confirm the lighter scope first instead of silently skipping audits.
 - Copyable 9-field positive/anti-pattern JSON examples (including P0 atomic cards, P1 linked `mindmap` cloze cards, and chained multi-cloze `fill` cards) are in [references/card-examples.md](./references/card-examples.md).
