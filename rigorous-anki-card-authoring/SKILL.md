@@ -1,6 +1,6 @@
 ---
 name: rigorous-anki-card-authoring
-description: "Use when the user wants carefully audited, iteratively designed Anki cards from study material, with explicit concept coverage, prerequisite bridges, source grounding, per-card seven-principle audits, and approval before repository or APKG changes. Cards may also be sourced from versioned topic models built with the guided-concept-learning agile mode; each card binds to a source version and follows its depth."
+description: "Use when the user explicitly asks for carefully audited, iteratively designed Anki cards from study material or a versioned topic model built with the guided-concept-learning agile mode, with explicit concept coverage, prerequisite bridges, source grounding, per-card seven-principle audits, and approval before repository or APKG changes. Each card binds to a source version and follows its depth. Never start card production automatically after a lesson."
 ---
 
 > **【受保护 · 禁止随意修改】** 本文件是经用户确认的原版工作流。任何修改（包括通过 manage_skill / learn 重写、压缩、替换）都必须先获得用户明确批准；未经批准禁止改动。2026-07-31 用户回滚了一次未经批准的重写，历史版本见 git。
@@ -9,6 +9,12 @@ description: "Use when the user wants carefully audited, iteratively designed An
 
 Design a small, coherent section of cards, prove their quality in text, and obtain the user's explicit approval before implementing them. Cards can be sourced from external study material or from a version of a topic model built with the `guided-concept-learning` agile mode (see 与敏捷学习联动 below). Use this workflow whenever a deck needs explicit coverage, per-card audits, and approval; do not use it merely to produce a quick un-audited batch.
 
+## 何时开始
+
+- **直接委托**：用户交来现成材料、旧卡或指定的已有版本并明确要制卡，先规划一个自然小节。无须先上课，不推定学习者已经掌握。委托只授权文本草稿和审计。
+- **从当前讲解进入**：用户明确要制卡，且选定的理解检查已无提示通过。只选对答案可以证明辨认，不能代替独立解释、解题或脱稿回忆。若目标要求解释，先请学习者不看选项说清依据；指定了母题就要通过该母题。已独立解释、只忘了一个名称时，保留理解证据，把名称列为待回忆候选。当前起点版（`v0`）刚交付、主动跳过或仅在提示后改对，都保留为未验或待复验，不能改称外部委托绕过检查。
+- **只整理复习重点**：按[讲解中的收尾规则](../guided-concept-learning/SKILL.md)区分理解、回忆和待验证事项；不自动起草或投递。确认的误解和必考项继续保留，单凭忘词不判为理解错误。
+
 ## Non-negotiable boundary
 
 Work in two phases:
@@ -16,7 +22,7 @@ Work in two phases:
 1. **Text planning and audit:** inspect the source, inventory the section, draft every card completely, self-correct, and show the audited plan.
 2. **Repository/APKG implementation:** only after the audited plan has passed all checks **and the user explicitly confirms that section and draft version**.
 
-Before that confirmation, do not edit or create generation scripts, insert card data into repository scripts, run packaging, or create/overwrite an APKG. An initial request to "make cards" or "produce an APKG" is not approval of drafts the user has not yet seen. Silence is not approval. If later feedback changes card substance, re-run the audits and obtain confirmation again before implementation.
+Before that confirmation, do not edit or create generation scripts, insert card data into repository scripts, write or edit card data in a repository, run packaging, create/overwrite an APKG, import or sync cards into Anki, enqueue cards for review, delete or rewrite existing cards, or reset review history. An initial request to "make cards" or "produce an APKG" is not approval of drafts the user has not yet seen. Silence is not approval. Approval covers only the named section or version and the exact draft version shown; it never extends to later sections, other versions, re-review conclusions, or later substance edits. If later feedback changes card substance, re-run the audits and obtain confirmation again before implementation. A routine re-review after a model version update also produces only a plan; it never edits cards automatically.
 
 Never plan many sections or a very large card batch at once. Select one natural section and a reviewable number of cards; finish its plan, audit, confirmation, and implementation before moving to the next section.
 
@@ -32,22 +38,21 @@ Never plan many sections or a very large card batch at once. Select one natural 
 
 ### 深度跟随版本
 
-- 选哪个版本制卡，等于选择要长期记住的深度。不太重要的主题：笔记只做到 `v0`，卡片只覆盖 `v0` 的核心想法与它的动机；重要的主题：在里程碑版本或当前版本上制卡。
-- 卡片的挑选沿用模型自己的「抽象优先」纪律：给承载机制的元素制卡（判定规则、机制、边界与失效、关键术语、动机链的衔接）；模型自己排除掉的东西（实现间的偶然差异、业务化细节）不制卡。卡组是模型的检查点，不必逐项复刻模型。
-- **原型期术语校准结果 MUST 纳入制卡候选**。先筛选，再决定是否制卡。会妨碍推理、读题或阅读文献的易混术语对（如「改晶振频率」与「位同步相位校准」、码元周期 $T_s$ 与比特时间 $T_b$）可做辨析卡；只有两个方向都需要独立回忆时才做双向卡。同组术语可在解释中串联，每次只考一个判断。
-- 旧的「覆盖」口径在联动场景下换参照物：覆盖的对象是该版模型里承载机制的元素，不再是一份外部文本里的每个事实；「不为数量牺牲覆盖」在新口径内继续成立。
+- 选取要长期保留的深度。次要主题可以只到 `v0`，仅考它的动机和核心机制；重要主题可选里程碑版本或当前版本。带学的 `v0` 交付当轮只确认起点，不出题、不评估制卡。之后按「何时开始」决定是否继续。外部材料没有版本号时不补造。
+- **术语校准结果必须纳入候选**。再按入口和学习目标决定是否制卡。会妨碍推理或读题的术语对（如「改晶振频率」与「位同步相位校准」、码元周期 $T_s$ 与比特时间 $T_b$）可做辨析卡；只有两个方向都需要独立回忆时才做双向卡。同组术语可在解释里串联，每次只考一个判断。
+- 逐项检查该版已有的判定规则、关键术语、动机、机制、边界与失效条件。没有纳入模型的实现差异或业务细节不考。若有必考项超出该版，明确报告缺口，不能提前引入、降低优先级或把缺口计作已覆盖。选定范围内仍须满足覆盖要求。
 
 ### 版本演进的卡组维护
 
-仓库出现新版本后，来源已被取代的老卡片 MUST 逐张复审：
+在已有的版本化制卡委托中，确认新版本后，逐张复审来源已被取代的旧卡。只产出处理清单，不自动修改、删除或重新打包。单纯学习新版本时，保留待复审的范围，不自动开启制卡。
 
-- 机制在新版里原样保留 → 保留卡片，只更新版本引用；
-- 机制被改写 → 重做卡片（完整草稿与审计）；
-- 机制消失 → 作废卡片。
+- 机制在新版里原样保留 → 列入保留清单，并提出更新版本引用的改动；
+- 机制被改写 → 列入重做清单，补齐完整草稿与逐卡审计后再请求确认；
+- 机制消失 → 列入作废清单并写明依据。
 
-这与模型的「文字可删改、机制必须全在」同一套纪律，用来防止卡片腐烂。
+更新版本引用、重做、停用或删除，都要列明受影响的卡片和具体操作并单独获得授权。批准新卡不包含改动旧卡。原文有实质变化时，重新审计并确认修订后的草稿。
 
-一条值得保留的复习习惯：当前版模型是地图，卡组是检查点。复习前先过一遍当前模型；某张卡想不起它在模型里的位置时，回去看模型，避免只背卡片。
+复习时先按目标尝试回忆。若想不起某张卡对应的机制，再打开当前笔记，看它解决的问题和位置。刚看过笔记后的回答只作为热身。
 
 ## The seven principles
 
@@ -90,7 +95,7 @@ Apply every principle to every card. A later principle never excuses violating P
   - `P3-拓展视野` (`priority::p3_extension`): optional extensions; lowest priority.
 - Cover **every** confirmed `P0` and required `P1` judgment. If both apply, use `P0` and retain the exam-coverage link. Evidence of the same mistake in multiple exercises does not justify duplicate cards.
 - Keep first-pass independent successes lean. Include a lower-priority target only for a specific lasting need, such as a missing prerequisite, a consequential distinction or a gap in the reasoning. Screen candidates in §2 of the section workflow.
-- Priority is conveyed via native Anki tags (`priority::p0_misconception` / `p1_exam_core` / `p2_union` / `p3_extension`) so badges render cross-platform without adding a 10th field to the 9-field card schema.
+- Priority is conveyed via native Anki tags (`priority::p0_misconception` / `priority::p1_exam_core` / `priority::p2_union` / `priority::p3_extension`) so badges render cross-platform without adding a 10th field to the 9-field card schema. When `extra.priority` is used, it MUST use the same full tier names (`p0_misconception` / `p1_exam_core` / `p2_union` / `p3_extension`), never short aliases such as `p0` or `p1`; `lint_coverage.py` recognizes only these full names.
 - **Learning-order invariant**: priority controls visual badges, `P0` relapse protection, and filtered review—NEVER the default card sequence. Cards in a section MUST be ordered strictly along the prerequisite/logical learning flow so new cards build a coherent mental model before hitting `P0` pitfalls.
 
 ### 5. Connectivity
@@ -139,10 +144,10 @@ Choose one source section with a coherent objective. State its boundaries and de
 
 Inventory the whole section, then make the following decisions **before** writing prompts. Use the existing coverage table; no extra learner form is needed.
 
-1. **Identify the judgment.** State the condition and the one conclusion the learner must recover. For a correction, identify the first wrong premise and its trigger. If a bad explanation or an ambiguous question caused the failure, repair it and verify understanding before treating the result as learner evidence. In a guided unit, wait for the required independent check before drafting.
-2. **Check what exists.** Compare candidates with each other and with available cards, including variants. Same conditions and same judgment: reuse one adequate card or propose revising it in place. Link repeat failures to it. If the old deck is unavailable, say what remains unchecked; never claim a match, a clean deck or verified coverage. Planning does not authorize deleting notes or resetting review history.
+1. **Identify the judgment.** State the condition and the one conclusion to retrieve. For corrections, name the first wrong premise and its trigger. Repair an ambiguous question or a missing definition before attributing an error to the learner. If a step is missing, request just that step without a hint and reassess the complete reasoning. A missing step alone does not establish a misconception. After help, require independent verification in a different context before counting a guided check as passed.
+2. **Check what exists.** Compare candidates with each other and with available cards, including variants. Same conditions and same judgment: reuse one adequate card or propose revising it in place. Link repeat failures to it. An existing card that directly tests the required judgment and whose prompt and answer can be verified is reused as-is; a section may then add 0 new cards. If the old deck cannot be inspected, list which candidates remain unverified; never count unverified old cards as coverage, claim a match, a clean deck or verified coverage. Planning and re-review do not authorize editing or deleting notes, rewriting existing cards, or resetting review history.
 3. **Choose the medium.** Keep whole models and reconstructible derivations in notes; keep long computations and complete problem traces in practice. Extract the required or demonstrably fragile judgments. For example, when a producer waits for space while holding the lock a consumer needs to free space, test the circular dependency once, not each line of code. Neither notes nor practice substitute for required cards.
-4. **Account for coverage.** For each candidate, identify the existing card to reuse, the revision or new card to audit, or the reason to omit it. Each required judgment must be directly tested by a verified card or a complete proposed draft. A mention in notes, an unresolved review, or a generic topic match cannot count. Distinguish proposed coverage from what is already in the deck.
+4. **Account for coverage.** For each candidate, identify the existing card to reuse, the revision or new card to audit, or the reason to omit it. Each required judgment must be directly tested by a verified card or a complete proposed draft. A mention in notes, an unresolved review, or a generic topic match cannot count. Distinguish proposed coverage from what is already in the deck. Project-level coverage requirements (including 100% P0 and P1 coverage in formal decks) remain unchanged.
 5. **Stop if nothing needs changing.** If verified existing cards cover every required judgment and no other candidate merits a change, show the coverage evidence and stop. Do not draft filler, request packaging approval, or touch the deck.
 
 Before any implementation, list:
@@ -205,7 +210,9 @@ Report concrete attacks and corrections. If a correction changes a card, update 
 
 ### 7. Request explicit confirmation
 
-Present only the fully revised section plan and ask the user to approve that named section/version for implementation. Do not imply that repository or APKG work has started. Approval must follow the completed ordinary and hostile audits.
+After both audits pass, validate the draft as temporary input outside the repository, deck and delivery queue. Run `python3 scripts/lint_cards.py <cards.json>`. For courses with a glossary and error ledger, also run `python3 scripts/lint_coverage.py --glossary <glossary.json> --cards <cards.json> --misconceptions <misconceptions.json> --summary` using the complete applicable coverage set. Resolve every error. If required inputs or checks are unavailable, report what remains unverified and stop before seeking approval. Never invent a passing result.
+
+Show the final section, source and draft revision. Request approval only for that version. Identify any existing cards and proposed changes separately; obtain explicit authorization for each affected operation. A new-card approval cannot authorize changes to old cards, later sections, other versions or future edits. Do not imply implementation has begun.
 
 ### 8. Implement only the approved section
 
@@ -213,15 +220,16 @@ After explicit approval, map approved content to the existing 9-field contract, 
 
 `id`, `type`, `question`, `options`, `answer`, `notes`, `extra`, `audio`, `occlusion_image`.
 
-For repository work, follow `anki-open-template/skills/anki-open-template/references/card-schema.md` and `anki-open-template/scripts/generate_apkg.py`'s `note()` / `write_deck()` patterns rather than inventing another generator path. Preserve strict JSON requirements where relevant. Before packaging, run `python3 scripts/lint_cards.py <cards.json>` and `python3 scripts/lint_coverage.py --glossary <glossary.json> --cards <cards.json> --misconceptions <misconceptions.json> --summary` (when a glossary/misconception ledger exists) to mechanically enforce 100% `P0` + `P1` coverage and multi-angle misconception protection, and validate the generated artifact according to repository guidance.
+Use the target project’s required build entry, including a course-specific `build_deck.py` where prescribed. For projects using the public template directly, follow `anki-open-template/skills/anki-open-template/references/card-schema.md` and the `note()` / `write_deck()` patterns in `anki-open-template/scripts/generate_apkg.py`; the template does not provide a course-specific builder. Keep JSON strict. Repeat the checks in step 7 on the final inputs before packaging. Where the project runs those checks automatically, verify the results. Any error stops packaging. Validate the resulting artifact as the project specifies. Anki tags are metadata outside the nine note fields.
 
 Keep planning metadata such as the seven-part audit, concept lists, logic chains, and importance outside the 9-field card schema unless the user explicitly wants selected learner-facing material in `notes`.
 
 ## Completion rules
 
 - A section is not ready for approval until every card has a complete draft, detailed 1-7 audit, exhaustive concept list, logic chain, and any choice distractor audit.
-- A section is not ready for implementation until both the ordinary self-audit and hostile audit pass and the user explicitly confirms it.
-- Approval for one section never authorizes later sections.
-- Retain all mandatory coverage and necessary prerequisite or bridge cards. Resolve every conflict identified under Principle 7 before approval.
-- When the user explicitly wants fast, lightweight card creation without this full audit-and-confirmation workflow, confirm the lighter scope first instead of silently skipping audits.
-- Copyable 9-field positive/anti-pattern JSON examples (including P0 atomic cards, P1 linked `mindmap` cloze cards, and chained multi-cloze `fill` cards) are in [references/card-examples.md](./references/card-examples.md).
+- A section is not ready for implementation until both the ordinary self-audit and hostile audit pass, the lint gates pass, and the user explicitly confirms it.
+- Approval covers the named section and exact draft only. Existing-card operations require their own explicit authorization; see step 7.
+- Retain all mandatory coverage and necessary prerequisite or bridge cards. Resolve every conflict identified under Principle 7 before approval. Reuse verified existing cards that directly test the required judgment; a section may add 0 new cards, and unverified old cards must be reported as unchecked.
+- **Stop before offering alternatives.** “Stop” or “another day” ends the interaction without a quiz or card prompt. If the user only wants the key points, give them directly. For a requested self-check when there is no time to make and review cards, separate prompts from answers. Do not write, queue, package, or count this as card coverage.
+- **Keep the audit intact.** If the user still requests cards, a shorter deadline can change the agreed section size or number of cards, never the individual audits, P0/P1 coverage, or approval. Confirm any reduced scope before applying it.
+- Copyable 9-field positive/anti-pattern JSON examples (P0 atomic cards with >= 3 retrieval combinations, P1 atomic cards, and split-before/after comparisons that keep the old material) are in [references/card-examples.md](./references/card-examples.md).
