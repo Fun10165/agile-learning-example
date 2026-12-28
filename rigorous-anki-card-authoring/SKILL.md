@@ -210,7 +210,7 @@ Report concrete attacks and corrections. If a correction changes a card, update 
 
 ### 7. Request explicit confirmation
 
-After both audits pass, validate the draft as temporary input outside the repository, deck and delivery queue. Run `python3 scripts/lint_cards.py <cards.json>`. For courses with a glossary and error ledger, also run `python3 scripts/lint_coverage.py --glossary <glossary.json> --cards <cards.json> --misconceptions <misconceptions.json> --summary` using the complete applicable coverage set. Resolve every error. If required inputs or checks are unavailable, report what remains unverified and stop before seeking approval. Never invent a passing result.
+After both audits pass, validate the draft as temporary input outside the repository, deck and delivery queue. Run `uv run scripts/lint_cards.py <cards.json>`. For courses with a glossary and error ledger, also run `uv run scripts/lint_coverage.py --glossary <glossary.json> --cards <cards.json> --misconceptions <misconceptions.json> --summary` using the complete applicable coverage set. Resolve every error. If required inputs or checks are unavailable, report what remains unverified and stop before seeking approval. Never invent a passing result.
 
 Show the final section, source and draft revision. Request approval only for that version. Identify any existing cards and proposed changes separately; obtain explicit authorization for each affected operation. A new-card approval cannot authorize changes to old cards, later sections, other versions or future edits. Do not imply implementation has begun.
 

@@ -54,7 +54,7 @@ git show 61f7b9a:guided-concept-learning/examples/posix-perms-notes/README.md
 <details>
 <summary>使用配套模板时，怎样检查重复与遗忘</summary>
 
-对比卡、不同情境的问法（`extra.variants`）、随机单挖空（`extra.cloze_mode: "random_one"`）都围绕同一判断。15 张及以上的批次由 `lint_coverage.py` 检查是否全为单空填空。若某张卡反复遗忘，可在有相应环境时用 `python3 scripts/anki_leech_audit.py --deck <牌组名>` 只读查看搁置、重复遗忘和耗时情况。先检查机制有没有讲清，再决定是否改写卡片。
+对比卡、不同情境的问法（`extra.variants`）、随机单挖空（`extra.cloze_mode: "random_one"`）都围绕同一判断。15 张及以上的批次由 `lint_coverage.py` 检查是否全为单空填空。若某张卡反复遗忘，可在有相应环境时用 `uv run scripts/anki_leech_audit.py --deck "牌组名"` 只读查看搁置、重复遗忘和耗时情况。先检查机制有没有讲清，再决定是否改写卡片。
 
 </details>
 

@@ -5,8 +5,8 @@ Dry-run by default. Pass `--apply` to create symlinks; existing non-symlink dire
 are backed up with an ISO-8601 timestamp suffix before replacing.
 
 Usage:
-    python3 scripts/link_skills.py --target ~/.gemini/config/skills
-    python3 scripts/link_skills.py --target ~/.gemini/config/skills --target ~/.omp/agent/managed-skills --apply
+    uv run scripts/link_skills.py --target ~/.gemini/config/skills
+    uv run scripts/link_skills.py --target ~/.gemini/config/skills --target ~/.omp/agent/skills --apply
 """
 
 from __future__ import annotations

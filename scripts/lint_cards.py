@@ -6,9 +6,9 @@ length ceilings, choice surface-cue balance, cloze syntax escaping, JSON/HTML sa
 prose prompts into a fast, zero-dependency CLI gate.
 
 Usage:
-    python3 scripts/lint_cards.py path/to/cards.json [...]
-    python3 scripts/lint_cards.py --allow-long path/to/cards.json
-    cat cards.json | python3 scripts/lint_cards.py -
+    uv run scripts/lint_cards.py path/to/cards.json [...]
+    uv run scripts/lint_cards.py --allow-long path/to/cards.json
+    cat cards.json | uv run scripts/lint_cards.py -
 """
 
 from __future__ import annotations

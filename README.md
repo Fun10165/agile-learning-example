@@ -1,8 +1,44 @@
-# Agile Learning Example · 学习技能
+# Agile Learning · 让 AI 陪你推导，把第一种解法留给你
 
 [![CI](https://github.com/Fun10165/agile-learning-example/actions/workflows/ci.yml/badge.svg)](https://github.com/Fun10165/agile-learning-example/actions/workflows/ci.yml)
 
-这五个技能让学习助手按你的目的工作。你可以让它讲清一个机制、只在卡住时提示，或把已经理解但容易忘的内容整理成 Anki 复习卡。**只想查一个词时，直接问就好。**
+[安装](#安装) · [选择技能](#先试一句) · [看一份笔记的八个版本](docs/learning-by-revision.md) · [阅读设计思想](https://github.com/Fun10165/agent-era-learning)
+
+**敏捷学习（Agile Learning）** 从一个你已经能解释的例子出发。每当原来的办法遇到困难，就解决一个新问题，把修正写回同一份笔记。五个技能共同约定了一个分工：AI 可以找反例、核对推理、整理笔记；你想自己推导时，它要在给出解法之前停下来。
+
+## 试试看：先别告诉我算法的名字
+
+> **你**：一条直街上要设两个取件点，每户去较近的那个。目标是让各户到取件点的距离平方之和尽量小。只有一个点时，我知道选各户位置的平均值。两个点该怎么选？先让我试试。
+>
+> **助手**：假如我先随便放好两个取件点，现在你能确定什么？
+
+这一轮就停在这里。下面是一种可能的对话。
+
+<details>
+<summary>展开看：怎样从已经会的一步，自己推到一个算法</summary>
+
+> **你**：每户都去近的那个点，这样就分成了两组。每组只有一个取件点，我又会算了！
+>
+> **助手**：把两个点移到各组的平均位置后，原来的分组还合适吗？
+
+把四户人家的位置记为 `0、2、3、9`，先把取件点放在 `0、5`。住在 `3` 的那户会去 `5`。按这次分组计算，两个点分别移到 `1、6`，那户现在离 `1` 更近了。
+
+于是有理由**重新分组，再重新计算平均位置**。在两组都非空时，反复做这两步，就是求解 k 均值聚类问题的一种经典方法（Lloyd 算法）。它不保证找到全局最优解。名字放在这里，你已经有了理解每一步的理由。
+
+如果你提出「街上只有十个允许设置取件点的位置，逐对试一遍就好」，助手应当先确认这个限制。候选位置有限时，穷举确实可以找到最优的一对；平均位置反而未必允许设置取件点。
+
+</details>
+
+## 原则怎样改变助手的下一句话
+
+| 原则 | 助手具体做什么 |
+|---|---|
+| 渐进性 | 你已经会算一个点，就从这里继续。后一问依赖你的答案时，先等你回答。每版笔记都能单独读懂，修改理由留在版本历史里。 |
+| 创造力 | 先检验你的方案能解决什么，再比较教材方案。若有漏洞，给一个能暴露漏洞的例子；若只是约束不同，就说明各自适用的条件。 |
+| 保护推导时的专注 | 你可以先用日常语言或伪代码表达。助手引入新术语时先定义；你的措辞不影响推理时，等这一段想完再统一核对。 |
+| 让复习跟得上理解 | 分开检查能否独立推导、能否脱稿说出。用分版笔记制卡时，每张卡注明来自哪一版，只考那一版已经讲清的判断。 |
+
+想看实际材料，可以从[第一份起点笔记](guided-concept-learning/examples/first-note.md)或[学习者自己提出另一种溢出处理方案的对话](guided-concept-learning/references/dialogue-examples.md)开始。只查一个词时，直接问就好。
 
 ## 先试一句
 
@@ -22,24 +58,41 @@
 
 ## 安装
 
-需要 Git、Python 3 和支持技能目录的助手。普通学习无须安装 Anki 或桌面工具。在本地终端执行：
+需要 Git、[uv](https://docs.astral.sh/uv/getting-started/installation/) 和支持技能目录的助手。安装脚本只用 Python 标准库，直接用 `uv run` 执行。普通学习无须安装 Anki 或桌面工具。
 
 ```bash
 git clone https://github.com/Fun10165/agile-learning-example.git
 cd agile-learning-example
-python3 scripts/link_skills.py --target ~/.claude/skills
+uv run scripts/link_skills.py --target ~/.omp/agent/skills
 ```
 
-最后一行只预览。把 `--target` 后的目录替换成你使用的助手目录。确认预览后，在下列命令中**选择一行**执行：
+最后一行以 OMP 为例，只预览，不写入。使用其他助手时，把 `--target` 后的路径换成下方对应的目录。确认预览后，选择一条命令安装。
+
+**OMP** · 手动安装到[用户级技能目录](https://github.com/can1357/oh-my-pi/blob/main/site/src/routes/docs/pages/skills.mdx) `~/.omp/agent/skills/`。`managed-skills/` 留给 OMP 自动学习的技能。
 
 ```bash
-python3 scripts/link_skills.py --target ~/.claude/skills --apply            # Claude Code
-python3 scripts/link_skills.py --target ~/.codex/skills --apply             # Codex
-python3 scripts/link_skills.py --target ~/.gemini/config/skills --apply     # Antigravity (agy)
-python3 scripts/link_skills.py --target ~/.omp/agent/managed-skills --apply # OMP
+uv run scripts/link_skills.py --target ~/.omp/agent/skills --apply
 ```
 
-[安装脚本](scripts/link_skills.py)建立符号链接，请保留本地仓库。已有同名普通文件或目录会先备份，同名旧链接会重新指向这里。只安装讲解技能时，给预览和安装命令都加上 `--skill guided-concept-learning`。
+**Claude Code**
+
+```bash
+uv run scripts/link_skills.py --target ~/.claude/skills --apply
+```
+
+**Codex**
+
+```bash
+uv run scripts/link_skills.py --target ~/.codex/skills --apply
+```
+
+**Antigravity (agy)**
+
+```bash
+uv run scripts/link_skills.py --target ~/.gemini/config/skills --apply
+```
+
+[安装脚本](scripts/link_skills.py)建立符号链接，请保留本地仓库。已有同名普通文件或目录会先备份，同名旧链接会重新指向这里。只安装讲解技能时，给预览和安装命令都加上 `--skill guided-concept-learning`。同时安装到多个目录时，可以重复指定 `--target`。
 
 也可以用平台提供的导入功能，或复制所需的整个技能目录，包括它的 `references/` 和 `examples/`（若有）。单独复制 [SKILL.md](guided-concept-learning/SKILL.md) 可以阅读和试用基本指令；跨技能切换还需要相应的技能。
 
@@ -64,5 +117,5 @@ python3 scripts/link_skills.py --target ~/.omp/agent/managed-skills --apply # OM
 ## 仓库校验
 
 ```bash
-python3 scripts/check_repo.py
+uv run scripts/check_repo.py
 ```
